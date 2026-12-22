@@ -14,7 +14,7 @@ import {
   FlashLayer,
   HoleLayer,
   ParticleLayer,
-  PointLabelLayer,
+  LabelLayer,
 } from './effectLayers.js';
 
 export class GameRenderer {
@@ -34,7 +34,7 @@ export class GameRenderer {
     new PlayerLayer(),
     new ParticleLayer(),
     new FlashLayer(),
-    new PointLabelLayer(),
+    new LabelLayer(),
   ];
 
   resize(scale) {

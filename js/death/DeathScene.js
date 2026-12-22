@@ -1,8 +1,8 @@
 // Сцена гибели: общее для всех её видов.
 //
 // Паттерн «Шаблонный метод» (Template Method): этот класс считает время и роняет каску,
-// а что происходит с гномом, решают EatenScene (съели), CarriedAwayScene (утащила мышь)
-// и BlownUpScene (разорвало).
+// а что происходит с гномом, решают EatenScene (съели), CarriedAwayScene (утащила мышь),
+// MadnessScene (сошёл с ума) и BlownUpScene (разорвало).
 
 import { EVENTS } from '../core/EventBus.js';
 import { CONFIG } from '../config.js';
@@ -20,11 +20,16 @@ export class DeathScene {
     this.world = world;
     world.events.emit(EVENTS.playerCaught, killer);
     world.effects.shake(this.shakeTime);
-    world.effects.addBlood(player.centerX, player.centerY, 36, 4.2);
+    world.effects.addBlood(player.centerX, player.centerY, this.bloodAmount, 4.2);
     this.hat = this.#throwHat();
   }
 
   // ---------- Это описывает каждая сцена ----------
+
+  // Сколько капель крови брызнет в первый миг.
+  get bloodAmount() {
+    return 36;
+  }
 
   // Сколько кадров трясётся экран в первый миг.
   get shakeTime() {

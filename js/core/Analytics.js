@@ -6,7 +6,12 @@
 
 import { EVENTS } from './EventBus.js';
 
-const KILLER_NAMES = { goblin: 'гоблин', bat: 'летучая мышь', dynamite: 'свой динамит' };
+const KILLER_NAMES = {
+  goblin: 'гоблин',
+  bat: 'летучая мышь',
+  ghost: 'привидение',
+  dynamite: 'свой динамит',
+};
 
 export class Analytics {
   constructor(game) {

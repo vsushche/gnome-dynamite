@@ -18,6 +18,7 @@ export class SoundEffects {
     events.on(EVENTS.freezeUsed, () => this.#freeze());
     events.on(EVENTS.playerCaught, () => this.#death());
     events.on(EVENTS.playerBitten, () => this.#bite());
+    events.on(EVENTS.playerLaughed, () => this.#madLaugh());
     events.on(EVENTS.enemyCrushed, () => this.#crush());
     events.on(EVENTS.exitOpened, () => this.#fanfare());
     events.on(EVENTS.floorFinished, () => this.#fanfare());
@@ -69,6 +70,13 @@ export class SoundEffects {
   #bite() {
     this.#synthesizer.playNoise(0.09, 0.16);
     this.#synthesizer.playTone(95, { duration: 0.09, wave: 'sawtooth', volume: 0.07, slideTo: 45 });
+  }
+
+  // Каждый раз немного другой высоты, чтобы звучало безумнее
+  #madLaugh() {
+    const pitch = 0.8 + Math.random() * 0.6;
+    const notes = [880, 620, 830, 580, 780, 520].map((note) => note * pitch);
+    this.#synthesizer.playNotes(notes, 0.055, { duration: 0.06, volume: 0.05 });
   }
 
   #crush() {

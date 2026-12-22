@@ -63,7 +63,8 @@ export class Bomb extends Entity {
     const reachUpDownPlayer = CONFIG.blastReachUpDownPlayer * TILE;
 
     for (const enemy of world.enemies) {
-      if (!this.isNear(enemy, reachSide, reachUpDown) || enemy.isSpawning) continue;
+      if (!this.isNear(enemy, reachSide, reachUpDown) || enemy.isSpawning || enemy.isBodiless)
+        continue;
       world.killEnemy(enemy, enemy.isFrozen ? POINTS.frozenEnemyBlown : POINTS.enemyBlown);
     }
     const isPlayerNear = this.isNear(world.player, reachSide, reachUpDownPlayer);

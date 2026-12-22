@@ -41,7 +41,7 @@ export class Hole extends Entity {
     const { col, row } = this;
     world.grid.set(col, row, world.originalGrid.get(col, row));
     for (const enemy of world.enemies) {
-      if (!this.#contains(enemy) || enemy.isSpawning) continue;
+      if (!this.#contains(enemy) || enemy.isSpawning || enemy.isBodiless) continue;
       world.killEnemy(enemy, POINTS.enemyCrushed);
       world.events.emit(EVENTS.enemyCrushed);
     }

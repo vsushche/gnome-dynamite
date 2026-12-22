@@ -24,6 +24,7 @@ export class WorldFactory {
     new ItemPlacer(world).placeAll();
     for (let i = 0; i < LEVEL_RULES.goblins(run.floor); i++) world.spawner.spawn('goblin');
     for (let i = 0; i < LEVEL_RULES.bats(run.floor); i++) world.spawner.spawn('bat');
+    for (let i = 0; i < LEVEL_RULES.ghosts(run.floor); i++) world.spawner.spawn('ghost');
     return world;
   }
 

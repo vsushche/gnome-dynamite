@@ -14,6 +14,7 @@ export const EVENTS = {
   actionDenied: 'actionDenied', // нет динамита или заморозки
   playerCaught: 'playerCaught', // передаёт врага, который поймал (при взрыве null)
   playerBitten: 'playerBitten',
+  playerLaughed: 'playerLaughed', // хохочет, потому что сошёл с ума
 
   // Поле
   explosion: 'explosion',

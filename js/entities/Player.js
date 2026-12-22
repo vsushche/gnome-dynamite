@@ -1,6 +1,6 @@
 // Гном: движение, динамит и заморозка.
 
-import { TILE } from '../core/constants.js';
+import { HALF_TILE, TILE } from '../core/constants.js';
 import { EVENTS } from '../core/EventBus.js';
 import { clamp } from '../core/helpers.js';
 import { CONFIG } from '../config.js';
@@ -44,6 +44,19 @@ export class Player extends Entity {
   // Ближайшая строка.
   get row() {
     return Math.round(this.y / TILE);
+  }
+
+  // На лестнице гном держится обеими руками и вперёд не светит.
+  get hasLight() {
+    return !this.isDead && !this.isClimbing;
+  }
+
+  // Попадает ли кто-то в луч фонаря. Луч расширяется, чем дальше от гнома.
+  isLighting(other) {
+    if (!this.hasLight) return false;
+    const ahead = (other.centerX - this.centerX) * this.facing;
+    const aside = Math.abs(other.centerY - this.centerY);
+    return ahead > 0 && ahead < CONFIG.lampLength + HALF_TILE && aside < HALF_TILE + ahead * 0.35;
   }
 
   // Строка под ногами.

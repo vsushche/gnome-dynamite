@@ -54,8 +54,8 @@ export class FlashLayer {
   }
 }
 
-// Крошечные цифры 3 на 5 пикселей для надписей «+300».
-const DIGITS = {
+// Крошечные цифры и буквы 3 на 5 пикселей для надписей вроде «+300».
+const GLYPHS = {
   0: ['###', '# #', '# #', '# #', '###'],
   1: [' # ', '## ', ' # ', ' # ', '###'],
   2: ['###', '  #', '###', '#  ', '###'],
@@ -67,21 +67,25 @@ const DIGITS = {
   8: ['###', '# #', '###', '# #', '###'],
   9: ['###', '# #', '###', '  #', '###'],
   '+': ['   ', ' # ', '###', ' # ', '   '],
+  '?': ['###', '  #', ' ##', '   ', ' # '],
+  '!': [' # ', ' # ', ' # ', '   ', ' # '],
+  Х: ['# #', '# #', ' # ', '# #', '# #'],
+  А: [' # ', '# #', '###', '# #', '# #'],
 };
 
-export class PointLabelLayer {
+export class LabelLayer {
   draw(pen, world) {
-    for (const label of world.effects.pointLabels) {
+    for (const label of world.effects.labels) {
       let x = Math.round(label.x - label.text.length * 2);
       for (const char of label.text) {
-        this.#drawDigit(pen, char, x, Math.round(label.y));
+        this.#drawGlyph(pen, char, x, Math.round(label.y));
         x += 4;
       }
     }
   }
 
-  #drawDigit(pen, char, x, y) {
-    DIGITS[char].forEach((line, lineNumber) => {
+  #drawGlyph(pen, char, x, y) {
+    GLYPHS[char].forEach((line, lineNumber) => {
       [...line].forEach((pixel, column) => {
         if (pixel === '#') pen.fillRect('#fff', x + column, y + lineNumber, 1, 1);
       });

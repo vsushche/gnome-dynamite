@@ -1,4 +1,4 @@
-// Гоблины и летучие мыши.
+// Гоблины, летучие мыши и привидения.
 
 import { randInt } from '../core/helpers.js';
 
@@ -7,6 +7,7 @@ export class EnemyLayer {
   #painters = {
     goblin: (pen, enemy) => this.#drawGoblin(pen, enemy),
     bat: (pen, enemy) => this.#drawBat(pen, enemy),
+    ghost: (pen, enemy) => this.#drawGhost(pen, enemy),
   };
 
   draw(pen, world) {
@@ -44,6 +45,15 @@ export class EnemyLayer {
     const sway = bat.isFrozen ? 0 : Math.sin(bat.animationTick / 7) * 2;
     const name = areWingsUp ? 'batWingsUp' : 'batWingsDown';
     pen.drawSprite(name, bat.x, bat.y + 3 + sway, bat.facing < 0);
+  }
+
+  // Просвечивает и покачивается. На свету пугается и почти исчезает.
+  #drawGhost(pen, ghost) {
+    const sway = Math.sin(ghost.animationTick / 14) * 2;
+    const name = ghost.isScared ? 'ghostScared' : 'ghost';
+    pen.withOpacity(ghost.isScared ? 0.45 : 0.85, () => {
+      pen.drawSprite(name, ghost.x, ghost.y + sway, ghost.facing < 0);
+    });
   }
 
   #drawGoblin(pen, goblin) {

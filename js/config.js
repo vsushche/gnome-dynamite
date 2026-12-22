@@ -56,6 +56,12 @@ export const CONFIG = {
   catchReachSide: 9, // влево и вправо
   goblinCatchReachUpDown: 11, // вверх и вниз, для гоблина
   batCatchReachUpDown: 9, // вверх и вниз, для мыши
+  ghostCatchReachUpDown: 10, // вверх и вниз, для привидения
+
+  // Привидение
+  ghostEscapeSpeed: 1.8, // как быстро удирает от света
+  ghostFearTime: 100, // сколько ещё боится после того, как свет погас
+  lampLength: 52, // длина луча фонаря в пикселях
 
   // Цена кнопки «Другие» в магазине
   rerollPrice: 5,
@@ -80,6 +86,9 @@ export const LEVEL_RULES = {
   // Как часто гоблин ошибается дорогой. Math.max не даёт ему стать совсем безошибочным
   goblinMistakeChance: (floor) => Math.max(0.08, 0.3 - 0.02 * floor),
   batSpeed: (floor) => Math.min(1.1, 0.62 + 0.035 * floor),
+  // Привидения: с третьего этажа одно, с шестого два. Больше не надо, убить их нельзя
+  ghosts: (floor) => Math.min(2, Math.floor(floor / 3)),
+  ghostSpeed: (floor) => Math.min(0.95, 0.5 + 0.03 * floor),
   coins: (floor) => Math.min(30, 16 + floor),
   crystals: (floor) => Math.min(6, 2 + Math.floor(floor / 2)),
   dynamite: (floor) => Math.min(4, 2 + Math.floor(floor / 4)),

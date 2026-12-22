@@ -74,14 +74,14 @@ export class BloodStain {
   }
 }
 
-// Надпись «+300» всплывает вверх и пропадает.
-export class PointLabel {
+// Надпись, например «+300», всплывает вверх и пропадает.
+export class Label {
   #life = 50;
 
-  constructor(x, y, points) {
+  constructor(x, y, text) {
     this.x = x;
     this.y = y;
-    this.text = '+' + points;
+    this.text = text;
   }
 
   get isAlive() {

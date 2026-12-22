@@ -6,14 +6,7 @@ import { TILE } from '../core/constants.js';
 import { pickRandom, randInt } from '../core/helpers.js';
 import { CONFIG } from '../config.js';
 import { wallColors } from '../render/wallColors.js';
-import {
-  BloodDrop,
-  BloodStain,
-  ExplosionFlash,
-  FreezeWave,
-  Particle,
-  PointLabel,
-} from './particles.js';
+import { BloodDrop, BloodStain, ExplosionFlash, FreezeWave, Particle, Label } from './particles.js';
 
 const BLOOD_COLORS = ['#d10f1f', '#a00818', '#ff3344', '#6e0010', '#d10f1f'];
 const FIRE_COLORS = ['#fff3b0', '#ffc933', '#ff7a1c', '#d6281f'];
@@ -26,7 +19,7 @@ export class EffectSystem {
 
   particles = [];
   bloodStains = [];
-  pointLabels = [];
+  labels = [];
   explosionFlashes = [];
   freezeWaves = [];
 
@@ -45,7 +38,7 @@ export class EffectSystem {
 
   update() {
     this.particles = this.#updateAll(this.particles);
-    this.pointLabels = this.#updateAll(this.pointLabels);
+    this.labels = this.#updateAll(this.labels);
     this.bloodStains = this.#updateAll(this.bloodStains);
     this.explosionFlashes = this.#updateAll(this.explosionFlashes);
     this.freezeWaves = this.#updateAll(this.freezeWaves);
@@ -154,6 +147,11 @@ export class EffectSystem {
   }
 
   addPointLabel(x, y, points) {
-    this.pointLabels.push(new PointLabel(x, y, points));
+    this.addLabel(x, y, '+' + points);
+  }
+
+  // Короткая надпись над полем. Доступные знаки перечислены в effectLayers.js.
+  addLabel(x, y, text) {
+    this.labels.push(new Label(x, y, text));
   }
 }

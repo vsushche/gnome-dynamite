@@ -1,6 +1,8 @@
 // Гном, луч его фонаря и сцена гибели.
 
 import { TILE } from '../core/constants.js';
+import { randInt } from '../core/helpers.js';
+import { CONFIG } from '../config.js';
 import { sprites } from './SpriteSheet.js';
 
 // Погибший гном лежит под врагами, поэтому это отдельный слой.
@@ -12,6 +14,7 @@ export class DeadPlayerLayer {
       this.#drawRemains(pen, player);
     },
     carriedAway: (pen, player) => this.#drawCarried(pen, player.death),
+    madness: (pen, player) => this.#drawMadness(pen, player.death),
     blownUp: (pen, player) => {
       for (const piece of player.death.pieces) this.#drawBodyPart(pen, piece);
     },
@@ -43,6 +46,26 @@ export class DeadPlayerLayer {
     const y = Math.round(scene.body.y) + bodyTop;
     // Съеденная часть исчезает сверху, а остаток подтягивается к мыши
     pen.context.drawImage(image, 0, TILE - height, TILE, height, x, y, TILE, height);
+  }
+
+  // Сначала мечется, а вокруг мерещатся призраки. Потом лежит, и душа улетает вверх.
+  #drawMadness(pen, scene) {
+    const { body } = scene;
+    if (scene.isRaving) {
+      const twitch = randInt(3) - 1;
+      const image = pen.blink(6, 3) ? 'gnomeMad' : 'gnomeMadStep';
+      pen.drawSprite(image, body.x + twitch, body.y, scene.facing < 0);
+      for (const { x, y } of scene.visions) {
+        pen.withOpacity(0.3, () => pen.drawSprite('ghostScared', x, y));
+      }
+      return;
+    }
+    const lying = { x: body.x, y: body.y + 3, width: TILE, height: TILE, quarterTurns: 1 };
+    this.#drawSpinning(pen, lying, (x, y) => pen.drawImage(sprites.get('gnomeMad'), x, y));
+    const sway = Math.sin(scene.timePassed / 8) * 3;
+    pen.withOpacity(0.8 * (1 - scene.soulProgress), () => {
+      pen.drawSprite('gnomeSoul', body.x + sway, body.y - scene.soulProgress * 60);
+    });
   }
 
   #drawHat(pen, hat) {
@@ -113,7 +136,7 @@ export class PlayerLayer {
   #drawLampLight({ context }, { x, y, facing }) {
     const lampX = x + (facing < 0 ? 3 : 13);
     const lampY = y + 3;
-    const endX = lampX + facing * 52;
+    const endX = lampX + facing * CONFIG.lampLength;
 
     const light = context.createLinearGradient(lampX, 0, endX, 0);
     light.addColorStop(0, 'rgba(255,244,170,.55)');

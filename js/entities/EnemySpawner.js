@@ -6,9 +6,10 @@ import { TILE } from '../core/constants.js';
 import { pickRandom } from '../core/helpers.js';
 import { CONFIG } from '../config.js';
 import { Bat } from './Bat.js';
+import { Ghost } from './Ghost.js';
 import { Goblin } from './Goblin.js';
 
-const ENEMY_CLASSES = { goblin: Goblin, bat: Bat };
+const ENEMY_CLASSES = { goblin: Goblin, bat: Bat, ghost: Ghost };
 
 export class EnemySpawner {
   #world;

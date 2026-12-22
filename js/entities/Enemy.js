@@ -15,6 +15,7 @@ import { FrozenState, SpawningState, TrappedState, WalkingState } from './enemyS
 
 export class Enemy extends Entity {
   state = new SpawningState();
+  isBodiless = false; // бесплотного не берут ни взрыв, ни лёд, ни зарастающая яма
   deathScene = EatenScene; // что будет с гномом, если этот враг его поймает
   catchReachUpDown = 0; // как близко по высоте надо подойти, чтобы поймать гнома
 
@@ -71,7 +72,7 @@ export class Enemy extends Entity {
   }
 
   freeze(duration) {
-    if (this.isSpawning) return;
+    if (this.isSpawning || this.isBodiless) return;
     const previousState = this.isFrozen ? this.state.previousState : this.state;
     this.state = new FrozenState(duration, previousState);
   }
