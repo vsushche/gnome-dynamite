@@ -106,7 +106,7 @@ class WideBlast extends Upgrade {
 
   improve(abilities, level) {
     abilities.extraBlastWidth = level;
-    abilities.blastRadius += 0.5 * level;
+    abilities.blastReachSide += 0.5 * level;
   }
 }
 

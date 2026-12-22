@@ -58,13 +58,15 @@ export class Bomb extends Entity {
 
   #hurtEveryone(world) {
     const { abilities } = world.run;
-    const radius = abilities.blastRadius * TILE;
+    const reachSide = abilities.blastReachSide * TILE;
+    const reachUpDown = CONFIG.blastReachUpDown * TILE;
+    const reachUpDownPlayer = CONFIG.blastReachUpDownPlayer * TILE;
 
     for (const enemy of world.enemies) {
-      if (!this.isNear(enemy, radius, TILE * 1.6) || enemy.isSpawning) continue;
+      if (!this.isNear(enemy, reachSide, reachUpDown) || enemy.isSpawning) continue;
       world.killEnemy(enemy, enemy.isFrozen ? 500 : 300); // за ледяного дают больше
     }
-    const isPlayerNear = this.isNear(world.player, radius, TILE * 1.5);
+    const isPlayerNear = this.isNear(world.player, reachSide, reachUpDownPlayer);
     if (isPlayerNear && !abilities.isBlastProof) world.player.die();
   }
 }

@@ -53,7 +53,7 @@ export class Run {
     this.abilities = {
       runSpeed: CONFIG.runSpeed,
       freezeTime: CONFIG.freezeTime,
-      blastRadius: CONFIG.blastRadius,
+      blastReachSide: CONFIG.blastReachSide,
       extraBlastWidth: 0, // сколько ещё кирпичей ломается с каждой стороны
       isBlastProof: false,
       magnetRadius: 0,
