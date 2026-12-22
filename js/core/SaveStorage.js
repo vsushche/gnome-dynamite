@@ -30,30 +30,8 @@ export class SaveStorage {
       this.record = data.hi || 0;
       this.run = data.run || null;
       this.isMuted = Boolean(data.mute);
-      if (this.run && this.run.up) this.run = this.#convertOldRun(this.run);
     } catch (error) {
       // Сохранение испорчено, начинаем с чистого листа
     }
-  }
-
-  // В первой версии игры названия в сохранении были короткими.
-  // Переводим их в новые, чтобы старый забег не пропал.
-  #convertOldRun(old) {
-    const newNames = {
-      dyn: 'moreDynamite',
-      imm: 'blastHelmet',
-      mag: 'magnet',
-      fro: 'longFreeze',
-      bla: 'wideBlast',
-      boo: 'fastBoots',
-      vei: 'goldVein',
-      lif: 'extraLife',
-    };
-    const upgrades = {};
-    for (const oldName in old.up) {
-      upgrades[newNames[oldName]] = old.up[oldName];
-    }
-    const { floor, score, gold, lives, dyn, ice } = old;
-    return { floor, score, gold, lives, dynamite: dyn, freezes: ice, upgrades };
   }
 }
