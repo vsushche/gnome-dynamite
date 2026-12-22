@@ -5,13 +5,46 @@ import { sprites } from './SpriteSheet.js';
 
 // Погибший гном лежит под врагами, поэтому это отдельный слой.
 export class DeadPlayerLayer {
+  // Какой метод рисует какую сцену гибели.
+  #painters = {
+    eaten: (pen, player) => {
+      this.#drawBloodPool(pen, player);
+      this.#drawRemains(pen, player);
+    },
+    blownUp: (pen, player) => {
+      for (const piece of player.death.pieces) this.#drawPiece(pen, piece, player.death.timePassed);
+    },
+  };
+
   draw(pen, world, state) {
     const { player } = world;
     if (!state.showsPlayer || !player.isDead) return;
-    this.#drawBloodPool(pen, player);
-    this.#drawRemains(pen, player);
+    this.#painters[player.death.kind](pen, player);
     const { hat } = player.death;
     pen.drawSprite('helmet', hat.x, hat.y);
+  }
+
+  // Кусок гнома. В полёте кувыркается: каждые несколько кадров поворачивается на четверть круга.
+  #drawPiece({ context }, piece, time) {
+    const { left, top, width, height, push } = piece.part;
+    const turns = piece.isFlying ? Math.floor(time / 5) * Math.sign(push) : 0;
+    context.save();
+    context.translate(Math.round(piece.x + width / 2), Math.round(piece.y + height / 2));
+    context.rotate((turns * Math.PI) / 2);
+    context.drawImage(
+      sprites.get('gnome'),
+      left,
+      top,
+      width,
+      height,
+      -width / 2,
+      -height / 2,
+      width,
+      height,
+    );
+    context.fillStyle = '#c4101f'; // кровавый край
+    context.fillRect(-width / 2, -height / 2, width, 1);
+    context.restore();
   }
 
   // Лужа растёт, пока не станет шириной с клетку.

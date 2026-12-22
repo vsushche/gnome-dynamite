@@ -4,8 +4,9 @@ import { TILE } from '../core/constants.js';
 import { EVENTS } from '../core/EventBus.js';
 import { clamp } from '../core/helpers.js';
 import { CONFIG } from '../config.js';
+import { BlownUpScene } from '../death/BlownUpScene.js';
+import { EatenScene } from '../death/EatenScene.js';
 import { Bomb } from './Bomb.js';
-import { DeathScene } from './DeathScene.js';
 import { Entity } from './Entity.js';
 
 // Где у гнома что находится, в пикселях от левого верхнего угла картинки.
@@ -250,7 +251,8 @@ export class Player extends Entity {
   // killer: враг, который поймал гнома (при взрыве его нет).
   die(killer = null) {
     if (this.isDead || this.invulnerable > 0) return;
-    this.death = new DeathScene(this, killer, this.#world);
+    const SceneClass = killer ? EatenScene : BlownUpScene;
+    this.death = new SceneClass(this, killer, this.#world);
   }
 
   isEatenBy(enemy) {
