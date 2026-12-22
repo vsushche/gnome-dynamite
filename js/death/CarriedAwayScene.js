@@ -8,10 +8,10 @@ import { DeathScene } from './DeathScene.js';
 import { FlyingPiece } from './FlyingPiece.js';
 
 const FLY_SPEED = 2;
-const MAX_ROUTE = 24; // на сколько клеток мышь может унести
+const MAX_ROUTE = 17; // на сколько клеток мышь может унести, это чуть больше 2 секунд полёта
 const GRIP = 7; // на столько пикселей мышь выше гнома
-const MEAL_TIME = 110; // сколько кадров доедает
-const END_PAUSE = 30; // и сколько ещё показываем пустое место
+const MEAL_TIME = 55; // сколько кадров доедает
+const END_PAUSE = 15; // и сколько ещё показываем пустое место
 
 export class CarriedAwayScene extends DeathScene {
   kind = 'carriedAway';
@@ -82,7 +82,7 @@ export class CarriedAwayScene extends DeathScene {
   }
 
   #eat() {
-    const isBiteTime = this.#finalTime < MEAL_TIME && this.#finalTime % 24 === 0;
+    const isBiteTime = this.#finalTime < MEAL_TIME && this.#finalTime % 12 === 0;
     if (isBiteTime) {
       this.world.effects.addBlood(this.body.x + 8, this.body.y + 8, 12, 3.2);
       this.world.effects.shake(3);
