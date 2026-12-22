@@ -1,371 +1,516 @@
-// Отрисовка поля на canvas.
+// Рисование поля. Здесь ничего не меняется в игре, только показывается то, что есть.
+//
+// Поле рисуется в пикселях старой приставки (384 на 256) и увеличивается до размера экрана.
 
-const canvas = $('c'),
-  ctx = canvas.getContext('2d'),
-  bgCanvas = document.createElement('canvas');
-bgCanvas.width = COLS * TILE;
-bgCanvas.height = ROWS * TILE;
-const bgCtx = bgCanvas.getContext('2d');
-let pixelScale = 2;
-const WALL_PALETTES = [
-  ['#4f9cf2', '#2463c4', '#143f8c', '#0a1c48', '#0b1530'],
-  ['#56c98a', '#22835c', '#125040', '#07261f', '#081d19'],
-  ['#f2895a', '#b8442c', '#742218', '#330c0c', '#260d0e'],
-  ['#c9b27a', '#86704a', '#54432c', '#241b12', '#1c1610'],
-  ['#e27ab8', '#a33a80', '#661f55', '#2b0b26', '#220c20'],
+import {
+  BRICK,
+  COLS,
+  LADDER,
+  ROPE,
+  ROWS,
+  STONE,
+  TILE,
+  element,
+  pickRandom,
+  randInt,
+  reducedMotion,
+} from './util.js';
+import { CONFIG } from './config.js';
+import { cellIndex, game, isSolid, tileAt } from './state.js';
+import { GLOW_FIRE, GLOW_GOLD, GLOW_ICE, sprites } from './sprites.js';
+
+const board = element('board');
+const screen = board.getContext('2d');
+let scale = 2; // во сколько раз увеличиваем картинку
+let drawTick = 0; // счётчик нарисованных кадров, по нему идёт анимация
+
+// Стены меняются редко, поэтому рисуем их один раз на отдельном холсте и потом копируем.
+const wallsCanvas = document.createElement('canvas');
+wallsCanvas.width = COLS * TILE;
+wallsCanvas.height = ROWS * TILE;
+const walls = wallsCanvas.getContext('2d');
+
+// Цвета стен. Меняются каждые 3 этажа.
+const WALL_COLORS = [
+  { light: '#4f9cf2', main: '#2463c4', dark: '#143f8c', gap: '#0a1c48', dim: '#0b1530' },
+  { light: '#56c98a', main: '#22835c', dark: '#125040', gap: '#07261f', dim: '#081d19' },
+  { light: '#f2895a', main: '#b8442c', dark: '#742218', gap: '#330c0c', dim: '#260d0e' },
+  { light: '#c9b27a', main: '#86704a', dark: '#54432c', gap: '#241b12', dim: '#1c1610' },
+  { light: '#e27ab8', main: '#a33a80', dark: '#661f55', gap: '#2b0b26', dim: '#220c20' },
 ];
-const wallPalette = () => WALL_PALETTES[Math.floor((game.floor - 1) / 3) % WALL_PALETTES.length];
 
-function drawBrick(col, row, colors, dim) {
-  const x = col * TILE,
-    y = row * TILE;
-  for (let j = 0; j < 2; j++) {
-    const oy = y + j * 8,
-      sh = (row * 2 + j) % 2 ? 8 : 0;
-    bgCtx.fillStyle = dim ? '#000' : colors[3];
-    bgCtx.fillRect(x, oy, 16, 8);
-    const seg = sh
-      ? [
-          [0, 7],
-          [8, 8],
-        ]
-      : [[0, 15]];
-    for (const [a, w] of seg) {
-      const full = dim
-        ? colors[4]
-        : (col * 7 + row * 5 + j * 3 + a) % 5 === 0
-          ? colors[2]
-          : colors[1];
-      bgCtx.fillStyle = full;
-      bgCtx.fillRect(x + a, oy, w, 7);
-      if (!dim) {
-        bgCtx.fillStyle = colors[0];
-        bgCtx.fillRect(x + a, oy, w, 1);
-        bgCtx.fillStyle = colors[2];
-        bgCtx.fillRect(x + a, oy + 6, w, 1);
-        if ((col * 13 + row * 7 + a + j) % 4 === 0) {
-          bgCtx.fillStyle = colors[0];
-          bgCtx.fillRect(x + a + 3, oy + 3, 2, 1);
-        }
+export function wallColors() {
+  const world = Math.floor((game.floor - 1) / 3);
+  return WALL_COLORS[world % WALL_COLORS.length];
+}
+
+export function resizeBoard(newScale) {
+  scale = newScale;
+  board.width = COLS * TILE * scale;
+  board.height = ROWS * TILE * scale;
+}
+
+// ---------- Кадр целиком ----------
+
+// Рисует весь кадр. Что нарисовано позже, то оказывается сверху.
+export function drawGame() {
+  drawTick++;
+  if (game.backgroundChanged) drawWalls();
+
+  screen.setTransform(scale, 0, 0, scale, 0, 0);
+  screen.imageSmoothingEnabled = false; // чтобы пиксели оставались чёткими
+  if (game.shake > 0 && game.mode === 'play' && !reducedMotion) {
+    screen.translate(randInt(5) - 2, randInt(5) - 2);
+  }
+
+  screen.drawImage(wallsCanvas, 0, 0);
+  drawBloodStains();
+  if (game.exitOpen) drawOpenExit();
+  else drawClosedExit();
+  drawClosingHoles();
+  game.items.forEach(drawItem);
+  game.bombs.forEach(drawBomb);
+  if (game.mode !== 'title' && game.player.deathTimer) drawDeadPlayer();
+  game.enemies.forEach(drawEnemy);
+  if (game.mode !== 'title' && !game.player.deathTimer) drawPlayer();
+  drawParticles();
+  drawExplosionFlash();
+  drawFreezeWave();
+  drawPointLabels();
+}
+
+// ---------- Помощники ----------
+
+// Закрашивает прямоугольник на экране.
+function fillRect(color, x, y, width, height) {
+  screen.fillStyle = color;
+  screen.fillRect(x, y, width, height);
+}
+
+// Рисует картинку из sprites.js. isFlipped: отразить слева направо.
+function drawSprite(name, x, y, isFlipped = false) {
+  const { normal, flipped } = sprites[name];
+  // Округляем до настоящих пикселей экрана, чтобы картинка не мылилась
+  const screenX = Math.round(x * scale) / scale;
+  const screenY = Math.round(y * scale) / scale;
+  screen.drawImage(isFlipped ? flipped : normal, screenX, screenY);
+}
+
+// Мигание: true в начале каждого периода, потом false.
+function blink(period, visibleFor) {
+  return drawTick % period < visibleFor;
+}
+
+// ---------- Стены ----------
+
+function drawWalls() {
+  game.backgroundChanged = false;
+  walls.fillStyle = '#000';
+  walls.fillRect(0, 0, wallsCanvas.width, wallsCanvas.height);
+
+  for (let row = 0; row < ROWS; row++) {
+    for (let col = 0; col < COLS; col++) {
+      const tile = tileAt(game.grid, col, row);
+      if (tile === BRICK || tile === STONE) {
+        drawBrick(col, row);
+        continue;
+      }
+      if (game.dimBricks[cellIndex(col, row)]) drawDimBrick(col, row);
+      if (tile === ROPE) drawRope(col * TILE, row * TILE);
+      if (tile === LADDER) {
+        const isExit = game.exitOpen && col === game.exitCol && row < 3;
+        drawLadder(col * TILE, row * TILE, isExit);
       }
     }
   }
-  if (!dim && (row === 0 || !isSolid(col, row - 1))) {
-    bgCtx.fillStyle = '#ffffff55';
-    bgCtx.fillRect(x, y, 16, 1);
+  game.holes.forEach(drawHoleEdges);
+}
+
+function fillWall(color, x, y, width, height) {
+  walls.fillStyle = color;
+  walls.fillRect(x, y, width, height);
+}
+
+// Клетка стены это два ряда кирпичей по 8 пикселей. Через ряд кирпичи сдвинуты,
+// как в настоящей кладке: в одном ряду целый кирпич, в другом две половинки.
+function brickParts(col, row) {
+  const parts = [];
+  for (let line = 0; line < 2; line++) {
+    const y = row * TILE + line * 8;
+    if (line === 0) parts.push({ line, shift: 0, y, width: 15 });
+    else parts.push({ line, shift: 0, y, width: 7 }, { line, shift: 8, y, width: 8 });
+  }
+  return parts;
+}
+
+function drawBrick(col, row) {
+  const colors = wallColors();
+  const x = col * TILE;
+  fillWall(colors.gap, x, row * TILE, TILE, TILE);
+
+  for (const { line, shift, y, width } of brickParts(col, row)) {
+    // Некоторые кирпичи темнее, а на некоторых есть блик, чтобы стена не была скучной.
+    // Числа подобраны так, чтобы узор казался случайным, но не мигал при перерисовке.
+    const isDarker = (col * 7 + row * 5 + line * 3 + shift) % 5 === 0;
+    const hasGlint = (col * 13 + row * 7 + shift + line) % 4 === 0;
+    fillWall(isDarker ? colors.dark : colors.main, x + shift, y, width, 7);
+    fillWall(colors.light, x + shift, y, width, 1);
+    fillWall(colors.dark, x + shift, y + 6, width, 1);
+    if (hasGlint) fillWall(colors.light, x + shift + 3, y + 3, 2, 1);
+  }
+
+  // Светлая полоска на верхнем крае пола
+  const isTop = row === 0 || !isSolid(col, row - 1);
+  if (isTop) fillWall('#ffffff55', x, row * TILE, TILE, 1);
+}
+
+// Тёмный кирпич на заднем плане, просто для красоты.
+function drawDimBrick(col, row) {
+  for (const { shift, y, width } of brickParts(col, row)) {
+    fillWall(wallColors().dim, col * TILE + shift, y, width, 7);
   }
 }
 
-function drawLadder(g, x, y, rope, gold) {
-  if (rope) {
-    for (let i = 0; i < 16; i += 4) {
-      g.fillStyle = '#c98f3c';
-      g.fillRect(x + 6, y + i, 4, 4);
-      g.fillStyle = '#7a4c17';
-      g.fillRect(x + 6, y + i + 2, 2, 2);
-      g.fillStyle = '#f0c878';
-      g.fillRect(x + 8, y + i, 2, 1);
-    }
+function drawRope(x, y) {
+  for (let i = 0; i < TILE; i += 4) {
+    fillWall('#c98f3c', x + 6, y + i, 4, 4);
+    fillWall('#7a4c17', x + 6, y + i + 2, 2, 2);
+    fillWall('#f0c878', x + 8, y + i, 2, 1);
+  }
+}
+
+// isGolden: лестница выхода, она золотая.
+function drawLadder(x, y, isGolden) {
+  const side = isGolden ? '#fff0a0' : '#e0952c';
+  const sideShadow = isGolden ? '#e0a020' : '#8a4e10';
+  const step = isGolden ? '#ffe26a' : '#f2b04a';
+  const stepShadow = isGolden ? '#b87812' : '#8a4e10';
+
+  fillWall(side, x + 2, y, 2, TILE);
+  fillWall(side, x + 12, y, 2, TILE);
+  fillWall(sideShadow, x + 4, y, 1, TILE);
+  fillWall(sideShadow, x + 14, y, 1, TILE);
+  for (let i = 1; i < TILE; i += 5) {
+    fillWall(step, x + 4, y + i, 8, 2);
+    fillWall(stepShadow, x + 4, y + i + 2, 8, 1);
+  }
+}
+
+// Обломки кирпича по краям ямы.
+function drawHoleEdges(hole) {
+  const x = hole.col * TILE;
+  const y = hole.row * TILE;
+  const color = wallColors().dark;
+  fillWall(color, x, y + 2, 2, 2);
+  fillWall(color, x, y + 9, 2, 2);
+  fillWall(color, x + 1, y + 13, 1, 2);
+  fillWall(color, x + 15, y + 3, 1, 2);
+  fillWall(color, x + 14, y + 8, 1, 2);
+  fillWall(color, x + 15, y + 12, 1, 2);
+}
+
+// Яма, которая вот-вот зарастёт, мигает рамкой.
+function drawClosingHoles() {
+  for (const hole of game.holes) {
+    if (hole.timer >= 90 || !blink(12, 6)) continue;
+    screen.strokeStyle = wallColors().light;
+    screen.lineWidth = 1;
+    screen.strokeRect(hole.col * TILE + 0.5, hole.row * TILE + 0.5, 15, 15);
+  }
+}
+
+// ---------- Выход ----------
+
+function drawClosedExit() {
+  const x = game.exitCol * TILE;
+  fillRect('#54310f', x, 20, 16, 28); // рама
+  fillRect('#7d4d1e', x + 2, 22, 12, 26); // дверь
+  fillRect('#54310f', x + 7, 22, 1, 26); // щель посередине
+  fillRect('#8d97ab', x + 2, 27, 12, 2); // железные полосы
+  fillRect('#8d97ab', x + 2, 40, 12, 2);
+  fillRect('#ffc933', x + 6, 33, 4, 4); // замок
+  fillRect('#2a1604', x + 7, 34, 2, 2);
+}
+
+function drawOpenExit() {
+  const x = game.exitCol * TILE;
+  // Золотое сияние, которое слегка пульсирует
+  screen.globalAlpha = 0.75 + 0.25 * Math.sin(drawTick / 9);
+  screen.drawImage(GLOW_GOLD, x - 28, -10);
+  screen.globalAlpha = 1;
+
+  fillRect('#8a5522', x - 3, 18, 3, 30); // рама
+  fillRect('#8a5522', x + 16, 18, 3, 30);
+  fillRect('#8a5522', x + 19, 20, 9, 28); // открытая дверь
+  fillRect('#5c3512', x + 21, 22, 5, 10);
+  fillRect('#5c3512', x + 21, 35, 5, 10);
+  fillRect('#ffe26a', x + 25, 32, 2, 2); // ручка
+
+  if (blink(40, 26)) {
+    // Стрелка вверх
+    const y = 4 + (Math.floor(drawTick / 8) % 3);
+    fillRect('#fff', x + 7, y, 2, 8);
+    fillRect('#fff', x + 5, y + 2, 6, 1);
+    fillRect('#fff', x + 6, y + 1, 4, 1);
+    fillRect('#fff', x + 4, y + 3, 8, 1);
+  }
+}
+
+// ---------- Предметы и шашки ----------
+
+function drawItem(item) {
+  if (item.kind === 'coin') drawCoin(item);
+  if (item.kind === 'smallCoin') drawSprite('smallCoin', item.x + 6, item.y + 7);
+  if (item.kind === 'crystal') drawCrystal(item);
+  if (item.kind === 'dynamite') drawSprite('dynamite', item.x + 3, item.y + 5);
+}
+
+// Монета «крутится»: становится то шире, то уже.
+function drawCoin(coin) {
+  const turn = Math.abs(Math.cos((drawTick + coin.animationShift * 3) / 22));
+  const width = Math.max(2, Math.round(8 * turn));
+  screen.drawImage(sprites.coin.normal, coin.x + 8 - width / 2, coin.y + 5, width, 8);
+}
+
+// Кристалл светится, качается и посверкивает.
+function drawCrystal(crystal) {
+  const { x, y, animationShift } = crystal;
+  const bob = Math.round(Math.sin((drawTick + animationShift * 4) / 16));
+  screen.drawImage(GLOW_ICE, x - 6, y - 6);
+  drawSprite('crystal', x + 3.5, y + 3 + bob);
+  if ((drawTick + animationShift) % 50 < 25) {
+    fillRect('#a8f4ff', x, y + 4, 2, 1);
+    fillRect('#a8f4ff', x + 14, y + 3, 2, 1);
+    fillRect('#a8f4ff', x, y + 12, 2, 1);
+    fillRect('#a8f4ff', x + 14, y + 12, 2, 1);
+  }
+}
+
+function drawBomb(bomb) {
+  const x = bomb.col * TILE;
+  const y = bomb.row * TILE;
+  drawSprite('dynamite', x + 3, y + 6);
+  if (blink(4, 2)) {
+    // Искра на фитиле
+    fillRect(
+      pickRandom(['#fff', '#ffc933', '#ff7a1c']),
+      x + 10 + randInt(3),
+      y + 4 + randInt(3),
+      2,
+      2,
+    );
+  }
+  const isAboutToExplode = bomb.fuse < 30;
+  if (isAboutToExplode && bomb.fuse % 8 < 4) fillRect('#ffffff99', x + 3, y + 9, 10, 7);
+}
+
+// ---------- Враги ----------
+
+function drawEnemy(enemy) {
+  if (enemy.spawning) {
+    // Появляющийся враг мигает и просвечивает
+    if (blink(8, 4)) return;
+    screen.globalAlpha = 0.6;
+  }
+
+  const player = game.player;
+  const distance = Math.hypot(enemy.x - player.x, enemy.y - player.y);
+  const isEating = player.deathTimer > 0 && !enemy.frozen && distance < 22;
+  screen.save();
+  if (isEating) {
+    // Трясётся, пока грызёт
+    screen.translate(randInt(3) - 1, -(Math.floor(drawTick / 4) % 2));
+  }
+  if (enemy.kind === 'bat') drawBat(enemy);
+  else drawGoblin(enemy);
+  screen.restore();
+  screen.globalAlpha = 1;
+
+  const isThawing = enemy.frozen < 60;
+  if (enemy.frozen && !(isThawing && blink(10, 4))) drawIceBlock(enemy.x, enemy.y);
+}
+
+function drawBat(bat) {
+  const wingsUp = bat.frozen || bat.animationTick % 16 < 8;
+  const sway = bat.frozen ? 0 : Math.sin(bat.animationTick / 7) * 2;
+  drawSprite(wingsUp ? 'batWingsUp' : 'batWingsDown', bat.x, bat.y + 3 + sway, bat.facing < 0);
+}
+
+function drawGoblin(goblin) {
+  const { x, y, frozen, trapped } = goblin;
+  // Шаг: картинка отражается и чуть подпрыгивает
+  const isStep = !frozen && goblin.animationTick % 16 < 8;
+  const jump = isStep && !trapped ? 1 : 0;
+  // Скоро вылезет из ямы и поэтому дёргается
+  const isStruggling = trapped && !frozen && trapped < 80;
+  const twitch = isStruggling ? randInt(3) - 1 : 0;
+  drawSprite('goblin', x + twitch, y - jump, isStep);
+  if (!trapped) drawGoblinPick(x, y, goblin.facing > 0);
+}
+
+function drawGoblinPick(x, y, looksRight) {
+  const handX = x + (looksRight ? 13 : 0);
+  const tipX = handX + (looksRight ? 4 : -2);
+  fillRect('#8a5522', handX + 1, y + 6, 1, 8); // ручка
+  fillRect('#c4ccdc', handX - 1, y + 5, 5, 1); // железо
+  fillRect('#c4ccdc', tipX, y + 6, 1, 2);
+}
+
+function drawIceBlock(x, y) {
+  fillRect('#48c8f566', x - 1, y - 1, 18, 17); // лёд
+  fillRect('#d8fbff', x - 1, y - 1, 18, 1); // светлые края
+  fillRect('#d8fbff', x - 1, y - 1, 1, 17);
+  fillRect('#d8fbff', x + 2, y + 2, 4, 1); // блик
+  fillRect('#d8fbff', x + 2, y + 2, 1, 4);
+  fillRect('#1580b8', x - 1, y + 15, 18, 1); // тёмные края
+  fillRect('#1580b8', x + 16, y - 1, 1, 17);
+}
+
+// ---------- Гном ----------
+
+function drawPlayer() {
+  const player = game.player;
+  if (player.invulnerable && blink(8, 3)) return; // мигает, пока неуязвим
+
+  if (player.isClimbing) {
+    const isOtherHand = Math.floor(player.animationTick / 8) % 2 === 1;
+    drawSprite('gnomeClimb', player.x, player.y, isOtherHand);
     return;
   }
-  g.fillStyle = gold ? '#fff0a0' : '#e0952c';
-  g.fillRect(x + 2, y, 2, 16);
-  g.fillRect(x + 12, y, 2, 16);
-  g.fillStyle = gold ? '#e0a020' : '#8a4e10';
-  g.fillRect(x + 4, y, 1, 16);
-  g.fillRect(x + 14, y, 1, 16);
-  for (let i = 1; i < 16; i += 5) {
-    g.fillStyle = gold ? '#ffe26a' : '#f2b04a';
-    g.fillRect(x + 4, y + i, 8, 2);
-    g.fillStyle = gold ? '#b87812' : '#8a4e10';
-    g.fillRect(x + 4, y + i + 2, 8, 1);
-  }
+  const isStep = player.isMoving && Math.floor(player.animationTick / 4) % 2 === 1;
+  const y = isStep ? player.y - 1 : player.y; // подпрыгивает на бегу
+  drawLampLight();
+  drawSprite(isStep ? 'gnomeStep' : 'gnome', player.x, y, player.facing < 0);
+  drawPlayerPick(player.x, y, player.facing < 0);
 }
 
-function drawBackground() {
-  game.bgDirty = false;
-  const colors = wallPalette();
-  bgCtx.fillStyle = '#000';
-  bgCtx.fillRect(0, 0, COLS * TILE, ROWS * TILE);
-  for (let row = 0; row < ROWS; row++)
-    for (let col = 0; col < COLS; col++) {
-      const tile = cellAt(game.grid, col, row);
-      if (tile === BRICK || tile === STONE) drawBrick(col, row, colors);
-      else {
-        if (game.bgTiles[row * COLS + col]) drawBrick(col, row, colors, true);
-        if (tile === LADDER || tile === ROPE)
-          drawLadder(
-            bgCtx,
-            col * TILE,
-            row * TILE,
-            tile === ROPE,
-            game.exitOpen && col === game.exitCol && row < 3,
-          );
-      }
-    }
-  for (const hole of game.holes) {
-    bgCtx.fillStyle = colors[2];
-    for (const [a, b] of [
-      [0, 2],
-      [0, 9],
-      [1, 13],
-      [15, 3],
-      [14, 8],
-      [15, 12],
-    ])
-      bgCtx.fillRect(hole.col * TILE + a, hole.row * TILE + b, a ? 1 : 2, 2);
-  }
+// Луч фонаря на каске.
+function drawLampLight() {
+  const { x, y, facing } = game.player;
+  const lampX = x + (facing < 0 ? 3 : 13);
+  const lampY = y + 3;
+  const endX = lampX + facing * 52;
+
+  const light = screen.createLinearGradient(lampX, 0, endX, 0);
+  light.addColorStop(0, 'rgba(255,244,170,.55)');
+  light.addColorStop(1, 'rgba(255,244,170,0)');
+  screen.fillStyle = light;
+  screen.beginPath();
+  screen.moveTo(lampX, lampY - 1);
+  screen.lineTo(endX, lampY - 12);
+  screen.lineTo(endX, lampY + 16);
+  screen.lineTo(lampX, lampY + 1);
+  screen.fill();
 }
 
-const DIGITS = {
-  0: '757' + '57',
-  1: '26227',
-  2: '71747',
-  3: '71717',
-  4: '55711',
-  5: '74717',
-  6: '74757',
-  7: '71122',
-  8: '75757',
-  9: '75717',
-  '+': '02720',
-};
-
-function drawNumber(s, x, y, c) {
-  ctx.fillStyle = c;
-  x = Math.round(x - s.length * 2);
-  for (const ch of s) {
-    const d = DIGITS[ch];
-    for (let r = 0; r < 5; r++)
-      for (let b = 0; b < 3; b++) if (+d[r] & (4 >> b)) ctx.fillRect(x + b, y + r, 1, 1);
-    x += 4;
-  }
+function drawPlayerPick(x, y, isFlipped) {
+  // Рисует полоску высотой в 1 пиксель и отражает её, если гном смотрит влево
+  const line = (color, shiftX, shiftY, width) => {
+    const lineX = isFlipped ? x + TILE - shiftX - width : x + shiftX;
+    fillRect(color, lineX, y + shiftY, width, 1);
+  };
+  for (let i = 0; i < 5; i++) line('#b87436', 11 + i, 12 - i, 1); // ручка наискосок
+  line('#d7dfee', 13, 6, 3); // железо
+  line('#d7dfee', 16, 7, 1);
+  line('#8d97ab', 17, 8, 1);
+  line('#8d97ab', 17, 9, 1);
 }
 
-const drawSprite = (n, x, y, f) =>
-  ctx.drawImage(
-    f ? sprites[n].flip : sprites[n],
-    Math.round(x * pixelScale) / pixelScale,
-    Math.round(y * pixelScale) / pixelScale,
+// Гном исчезает сверху вниз, под ним растёт лужа крови.
+function drawDeadPlayer() {
+  const player = game.player;
+  const x = Math.round(player.x);
+  const y = Math.round(player.y);
+  const timePassed = CONFIG.deathTime - player.deathTimer;
+
+  const poolWidth = Math.min(16, Math.floor(timePassed / 5));
+  fillRect('#8a0a14', Math.round(player.x + 8 - poolWidth / 2), y + 15, poolWidth, 1);
+  fillRect(
+    '#c4101f',
+    Math.round(player.x + 8 - poolWidth / 3),
+    y + 14,
+    Math.floor((poolWidth * 2) / 3),
+    1,
   );
 
-function drawGame() {
-  if (game.bgDirty) drawBackground();
-  const tick = (game.drawTick = (game.drawTick || 0) + 1),
-    player = game.player;
-  ctx.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
-  ctx.imageSmoothingEnabled = false;
-  if (game.shake && !reducedMotion && game.mode === 'play')
-    ctx.translate(randInt(5) - 2, randInt(5) - 2);
-  ctx.drawImage(bgCanvas, 0, 0);
-  for (const splat of game.splats) {
-    ctx.globalAlpha = Math.min(1, splat.life / 200);
-    ctx.fillStyle = splat.color;
-    ctx.fillRect(splat.x, splat.y, 2, 2);
+  const partLeft = (player.deathTimer - 30) / (CONFIG.deathTime - 30);
+  const height = Math.max(0, Math.round(11 * partLeft));
+  if (height > 0) {
+    const top = TILE - height;
+    screen.drawImage(sprites.gnome.normal, 0, top, TILE, height, x, y + top, TILE, height);
   }
-  ctx.globalAlpha = 1;
-  // дверь и выход
-  const exitX = game.exitCol * TILE;
-  if (game.exitOpen) {
-    ctx.globalAlpha = 0.75 + 0.25 * Math.sin(tick / 9);
-    ctx.drawImage(GLOW_GOLD, exitX - 28, -10);
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = '#8a5522';
-    ctx.fillRect(exitX - 3, 18, 3, 30);
-    ctx.fillRect(exitX + 16, 18, 3, 30);
-    ctx.fillRect(exitX + 19, 20, 9, 28);
-    ctx.fillStyle = '#5c3512';
-    ctx.fillRect(exitX + 21, 22, 5, 10);
-    ctx.fillRect(exitX + 21, 35, 5, 10);
-    ctx.fillStyle = '#ffe26a';
-    ctx.fillRect(exitX + 25, 32, 2, 2);
-    if (tick % 40 < 26) {
-      const y = 4 + ((tick >> 3) % 3);
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(exitX + 7, y, 2, 8);
-      ctx.fillRect(exitX + 5, y + 2, 6, 1);
-      ctx.fillRect(exitX + 6, y + 1, 4, 1);
-      ctx.fillRect(exitX + 4, y + 3, 8, 1);
-    }
-  } else {
-    ctx.fillStyle = '#54310f';
-    ctx.fillRect(exitX, 20, 16, 28);
-    ctx.fillStyle = '#7d4d1e';
-    ctx.fillRect(exitX + 2, 22, 12, 26);
-    ctx.fillStyle = '#54310f';
-    ctx.fillRect(exitX + 7, 22, 1, 26);
-    ctx.fillStyle = '#8d97ab';
-    ctx.fillRect(exitX + 2, 27, 12, 2);
-    ctx.fillRect(exitX + 2, 40, 12, 2);
-    ctx.fillStyle = '#ffc933';
-    ctx.fillRect(exitX + 6, 33, 4, 4);
-    ctx.fillStyle = '#2a1604';
-    ctx.fillRect(exitX + 7, 34, 2, 2);
+  if (player.hat) drawSprite('helmet', player.hat.x, player.hat.y);
+}
+
+// ---------- Эффекты ----------
+
+function drawBloodStains() {
+  for (const stain of game.bloodStains) {
+    screen.globalAlpha = Math.min(1, stain.life / 200); // старые пятна бледнеют
+    fillRect(stain.color, stain.x, stain.y, 2, 2);
   }
-  for (const hole of game.holes)
-    if (hole.timer < 90 && tick % 12 < 6) {
-      ctx.strokeStyle = wallPalette()[0];
-      ctx.lineWidth = 1;
-      ctx.strokeRect(hole.col * TILE + 0.5, hole.row * TILE + 0.5, 15, 15);
-    }
-  for (const item of game.items) {
-    const b = Math.round(Math.sin((tick + item.phase * 4) / 16));
-    if (item.kind === 'coin') {
-      const w = Math.max(2, Math.round(8 * Math.abs(Math.cos((tick + item.phase * 3) / 22))));
-      ctx.drawImage(sprites.coin, item.x + 8 - w / 2, item.y + 5, w, 8);
-    } else if (item.kind === 'small') drawSprite('small', item.x + 6, item.y + 7);
-    else if (item.kind === 'cry') {
-      ctx.drawImage(GLOW_ICE, item.x - 6, item.y - 6);
-      drawSprite('cry', item.x + 3.5, item.y + 3 + b);
-      ctx.fillStyle = '#a8f4ff';
-      if ((tick + item.phase) % 50 < 25)
-        for (const [a, c] of [
-          [0, 4],
-          [14, 3],
-          [0, 12],
-          [14, 12],
-        ])
-          ctx.fillRect(item.x + a, item.y + c, 2, 1);
-    } else drawSprite('dyn', item.x + 3, item.y + 5);
-  }
-  for (const bomb of game.bombs) {
-    drawSprite('dyn', bomb.col * TILE + 3, bomb.row * TILE + 6);
-    if (tick % 4 < 2) {
-      ctx.fillStyle = pickRandom(['#fff', '#ffc933', '#ff7a1c']);
-      ctx.fillRect(bomb.col * TILE + 10 + randInt(3), bomb.row * TILE + 4 + randInt(3), 2, 2);
-    }
-    if (bomb.fuse < 30 && bomb.fuse % 8 < 4) {
-      ctx.fillStyle = '#ffffff99';
-      ctx.fillRect(bomb.col * TILE + 3, bomb.row * TILE + 9, 10, 7);
-    }
-  }
-  if (player.deathTimer && game.mode !== 'title') {
-    const v = Math.max(0, Math.round((11 * (player.deathTimer - 30)) / (DEATH_TIME - 30))),
-      w = Math.min(16, ((DEATH_TIME - player.deathTimer) / 5) | 0);
-    ctx.fillStyle = '#8a0a14';
-    ctx.fillRect(Math.round(player.x + 8 - w / 2), Math.round(player.y) + 15, w, 1);
-    ctx.fillStyle = '#c4101f';
-    ctx.fillRect(Math.round(player.x + 8 - w / 3), Math.round(player.y) + 14, ((w * 2) / 3) | 0, 1);
-    if (v > 0)
-      ctx.drawImage(
-        sprites.hero1,
-        0,
-        16 - v,
-        16,
-        v,
-        Math.round(player.x),
-        Math.round(player.y) + 16 - v,
-        16,
-        v,
-      );
-    if (player.hat) drawSprite('helm', player.hat.x, player.hat.y);
-  }
-  for (const enemy of game.enemies) {
-    if (enemy.spawning) {
-      if (tick % 8 < 4) continue;
-      ctx.globalAlpha = 0.6;
-    }
-    const isEating =
-      player.deathTimer && !enemy.frozen && Math.hypot(enemy.x - player.x, enemy.y - player.y) < 22;
-    if (isEating) {
-      ctx.save();
-      ctx.translate(randInt(3) - 1, -((tick >> 2) % 2));
-    }
-    if (enemy.kind === 'bat')
-      drawSprite(
-        enemy.frozen || enemy.animTick % 16 < 8 ? 'bat1' : 'bat2',
-        enemy.x,
-        enemy.y + 3 + (enemy.frozen ? 0 : Math.sin(enemy.animTick / 7) * 2),
-        enemy.facing < 0,
-      );
-    else {
-      const j = enemy.trapped && !enemy.frozen && enemy.trapped < 80 ? randInt(3) - 1 : 0;
-      drawSprite(
-        'gob',
-        enemy.x + j,
-        enemy.y - (!enemy.frozen && !enemy.trapped && enemy.animTick % 16 < 8 ? 1 : 0),
-        enemy.animTick % 16 < 8 && !enemy.frozen,
-      );
-      if (!enemy.trapped) {
-        const a = enemy.x + (enemy.facing > 0 ? 13 : 0),
-          y = enemy.y + 6;
-        ctx.fillStyle = '#8a5522';
-        ctx.fillRect(a + 1, y, 1, 8);
-        ctx.fillStyle = '#c4ccdc';
-        ctx.fillRect(a - 1, y - 1, 5, 1);
-        ctx.fillRect(a - 2 + (enemy.facing > 0 ? 6 : 0), y, 1, 2);
-      }
-    }
-    if (isEating) ctx.restore();
-    ctx.globalAlpha = 1;
-    if (enemy.frozen && !(enemy.frozen < 60 && tick % 10 < 4)) {
-      ctx.fillStyle = '#48c8f566';
-      ctx.fillRect(enemy.x - 1, enemy.y - 1, 18, 17);
-      ctx.fillStyle = '#d8fbff';
-      ctx.fillRect(enemy.x - 1, enemy.y - 1, 18, 1);
-      ctx.fillRect(enemy.x - 1, enemy.y - 1, 1, 17);
-      ctx.fillRect(enemy.x + 2, enemy.y + 2, 4, 1);
-      ctx.fillRect(enemy.x + 2, enemy.y + 2, 1, 4);
-      ctx.fillStyle = '#1580b8';
-      ctx.fillRect(enemy.x - 1, enemy.y + 15, 18, 1);
-      ctx.fillRect(enemy.x + 16, enemy.y - 1, 1, 17);
-    }
-  }
-  // гном
-  if (game.mode !== 'title' && !(player.invulnerable && tick % 8 < 3)) {
-    if (player.deathTimer) {
-    } else if (player.climbing) drawSprite('climb', player.x, player.y, (player.animTick >> 3) % 2);
-    else {
-      const f = player.facing < 0,
-        lx = player.x + (f ? 3 : 13),
-        ly = player.y + 3,
-        b = player.moving && (player.animTick >> 2) % 2 ? 1 : 0;
-      const q = ctx.createLinearGradient(lx, 0, lx + player.facing * 52, 0);
-      q.addColorStop(0, 'rgba(255,244,170,.55)');
-      q.addColorStop(1, 'rgba(255,244,170,0)');
-      ctx.fillStyle = q;
-      ctx.beginPath();
-      ctx.moveTo(lx, ly - 1);
-      ctx.lineTo(lx + player.facing * 52, ly - 12);
-      ctx.lineTo(lx + player.facing * 52, ly + 16);
-      ctx.lineTo(lx, ly + 1);
-      ctx.fill();
-      drawSprite(
-        player.moving && (player.animTick >> 2) % 2 ? 'hero2' : 'hero1',
-        player.x,
-        player.y - b,
-        f,
-      );
-      const h = (i, j, w, c) => {
-        ctx.fillStyle = c;
-        ctx.fillRect(f ? player.x + 15 - i - w + 1 : player.x + i, player.y + j - b, w, 1);
-      };
-      for (let i = 0; i < 5; i++) h(11 + i, 12 - i, 1, '#b87436');
-      h(13, 6, 3, '#d7dfee');
-      h(16, 7, 1, '#d7dfee');
-      h(17, 8, 1, '#8d97ab');
-      h(17, 9, 1, '#8d97ab');
-    }
-  }
+  screen.globalAlpha = 1;
+}
+
+function drawParticles() {
   for (const particle of game.particles) {
-    ctx.fillStyle = particle.color;
-    ctx.fillRect(particle.x | 0, particle.y | 0, 2, 2);
+    fillRect(particle.color, Math.trunc(particle.x), Math.trunc(particle.y), 2, 2);
   }
-  if (game.flash) {
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = game.flash.life / 16;
-    ctx.drawImage(GLOW_FIRE, game.flash.x - 44, game.flash.y - 44);
-    ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = 'source-over';
+}
+
+function drawExplosionFlash() {
+  const flash = game.explosionFlash;
+  if (!flash) return;
+  screen.globalCompositeOperation = 'lighter'; // прибавляет свет к тому, что уже нарисовано
+  screen.globalAlpha = flash.life / 16;
+  screen.drawImage(GLOW_FIRE, flash.x - 44, flash.y - 44);
+  screen.globalAlpha = 1;
+  screen.globalCompositeOperation = 'source-over';
+}
+
+// Кольцо, которое расходится от гнома при заморозке.
+function drawFreezeWave() {
+  const wave = game.freezeWave;
+  if (!wave) return;
+  screen.strokeStyle = '#a8f4ff';
+  screen.lineWidth = 3;
+  screen.globalAlpha = 1 - wave.radius / (CONFIG.freezeRadius * TILE + 6);
+  screen.beginPath();
+  screen.arc(wave.x, wave.y, wave.radius, 0, 7);
+  screen.stroke();
+  screen.globalAlpha = 1;
+}
+
+// Крошечные цифры 3 на 5 пикселей для надписей «+300».
+const DIGITS = {
+  0: ['###', '# #', '# #', '# #', '###'],
+  1: [' # ', '## ', ' # ', ' # ', '###'],
+  2: ['###', '  #', '###', '#  ', '###'],
+  3: ['###', '  #', '###', '  #', '###'],
+  4: ['# #', '# #', '###', '  #', '  #'],
+  5: ['###', '#  ', '###', '  #', '###'],
+  6: ['###', '#  ', '###', '# #', '###'],
+  7: ['###', '  #', '  #', ' # ', ' # '],
+  8: ['###', '# #', '###', '# #', '###'],
+  9: ['###', '# #', '###', '  #', '###'],
+  '+': ['   ', ' # ', '###', ' # ', '   '],
+};
+
+function drawPointLabels() {
+  for (const label of game.pointLabels) {
+    let x = Math.round(label.x - label.text.length * 2);
+    const y = Math.round(label.y);
+    for (const char of label.text) {
+      drawDigit(char, x, y);
+      x += 4;
+    }
   }
-  if (game.wave) {
-    ctx.strokeStyle = '#a8f4ff';
-    ctx.lineWidth = 3;
-    ctx.globalAlpha = 1 - game.wave.radius / (CFG.freezeRadius * TILE + 6);
-    ctx.beginPath();
-    ctx.arc(game.wave.x, game.wave.y, game.wave.radius, 0, 7);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-  }
-  for (const label of game.texts) drawNumber(label.text, label.x, Math.round(label.y), '#fff');
+}
+
+function drawDigit(char, x, y) {
+  DIGITS[char].forEach((line, lineNumber) => {
+    [...line].forEach((pixel, column) => {
+      if (pixel === '#') fillRect('#fff', x + column, y + lineNumber, 1, 1);
+    });
+  });
 }

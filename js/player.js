@@ -1,178 +1,307 @@
-// Гном: движение, динамит, заморозка, гибель.
+// Гном: движение, динамит, заморозка и гибель.
+//
+// player.x и player.y это левый верхний угол гнома в пикселях.
 
-function trappedAt(col, row) {
-  return game.enemies.some((enemy) => enemy.trapped > 0 && enemy.col === col && enemy.row === row);
+import { TILE, clamp } from './util.js';
+import { CONFIG } from './config.js';
+import { game, isLadder, isSolid, isTrappedGoblinAt, keys, upgradeLevel } from './state.js';
+import { addBlood, addDust } from './effects.js';
+import { sounds } from './audio.js';
+import { updateHud } from './hud.js';
+import { finishFloor } from './screens.js';
+
+export function createPlayer(cell) {
+  return {
+    x: cell.col * TILE,
+    y: cell.row * TILE,
+    facing: 1, // 1 смотрит вправо, -1 влево
+    isMoving: false,
+    isClimbing: false,
+    isFalling: false,
+    animationTick: 0,
+    invulnerable: 120, // сколько кадров гнома нельзя ранить
+    deathTimer: 0, // больше нуля, пока идёт сцена гибели
+    eater: null, // кто поймал гнома
+    hat: null, // отлетевшая каска
+  };
 }
 
-function updatePlayer() {
+// Столбец, в котором находится середина гнома.
+function playerCol() {
+  return Math.floor((game.player.x + 8) / TILE);
+}
+
+// Строка, в которой окажутся ступни, если верх гнома будет на высоте y.
+function feetRowAt(y) {
+  return Math.floor((y + 15.9) / TILE);
+}
+
+// ---------- Движение ----------
+
+// Один кадр движения. Гном либо падает, либо лезет, либо бежит.
+export function updatePlayer() {
   const player = game.player;
-  player.moving = false;
-  if (player.invulnerable) player.invulnerable--;
-  const col = Math.floor((player.x + 8) / TILE),
-    feet = Math.floor((player.y + 15.9) / TILE),
-    speed = CFG.speed * (1 + 0.1 * upgradeLevel('boo'));
-  const onLadder = isLadder(col, feet),
-    under = Math.floor((player.y + 16) / TILE),
-    aligned = Math.abs(player.y - Math.round(player.y / TILE) * TILE) < 0.01;
-  const held = (x) => {
-    const col = Math.floor(x / TILE);
-    return isSolid(col, under) || isLadder(col, under) || trappedAt(col, under);
-  };
-  const supported = onLadder || (aligned && (held(player.x + 5) || held(player.x + 10)));
-  if (!supported) {
-    player.x += clamp(col * TILE - player.x, -2, 2);
-    let nextY = player.y + CFG.fall;
-    const row = Math.floor((nextY + 15.9) / TILE);
-    if (
-      row > Math.floor((player.y + 15.9) / TILE) &&
-      (isSolid(col, row) || isLadder(col, row) || trappedAt(col, row))
-    )
-      nextY = (row - 1) * TILE;
-    player.y = nextY;
-    player.climbing = false;
-    player.falling = true;
+  player.isMoving = false;
+  if (player.invulnerable > 0) player.invulnerable--;
+
+  if (!hasSupport()) {
+    fall();
     return;
   }
-  if (player.falling) {
-    player.falling = false;
-    spawnDust(player.x + 8, player.y + 15, 4, '#8892a8');
+  if (player.isFalling) {
+    player.isFalling = false;
+    addDust(player.x + 8, player.y + 15, 4, '#8892a8');
   }
-  let moved = false;
-  if (keys.up && onLadder) {
-    let nextY = player.y - CFG.climb;
-    const headRow = Math.floor(nextY / TILE),
-      feetRow = Math.floor((nextY + 15.9) / TILE);
-    if (isSolid(col, headRow)) nextY = (headRow + 1) * TILE;
-    else if (!isLadder(col, feetRow)) nextY = feetRow * TILE;
-    moved = nextY !== player.y;
-    player.y = nextY;
-  } else if (
-    keys.down &&
-    (isLadder(col, under) || (onLadder && !aligned) || (onLadder && !isSolid(col, under)))
-  ) {
-    let nextY = player.y + CFG.climb;
-    const feetRow = Math.floor((nextY + 15.9) / TILE);
-    if (isSolid(col, feetRow)) nextY = (feetRow - 1) * TILE;
-    moved = nextY !== player.y;
-    player.y = nextY;
-  }
-  if (moved) {
-    player.x += clamp(col * TILE - player.x, -1.6, 1.6);
-    player.climbing = true;
-    player.moving = true;
-    player.animTick++;
-    if (player.y < 3 && game.exitOpen) return clearFloor();
+
+  const hasClimbed = climb();
+  if (hasClimbed) {
+    if (player.y < 3 && game.exitOpen) finishFloor();
   } else {
-    const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-    if (dir) {
-      player.facing = dir;
-      const row = Math.round(player.y / TILE) * TILE,
-        offset = player.y - row;
-      if (Math.abs(offset) <= 2) player.y = row;
-      else player.y -= 2 * Math.sign(offset); /* доводка до уровня этажа при сходе с лестницы */
-      let nextX = player.x + dir * speed;
-      const edgeCol = Math.floor((dir > 0 ? nextX + 12 : nextX + 3) / TILE),
-        headRow = Math.floor(player.y / TILE),
-        feetRow = Math.floor((player.y + 15.9) / TILE);
-      if (isSolid(edgeCol, headRow) || isSolid(edgeCol, feetRow))
-        nextX = dir > 0 ? edgeCol * TILE - 12.01 : (edgeCol + 1) * TILE - 3;
-      if (Math.abs(nextX - player.x) > 0.05) {
-        player.moving = true;
-        player.animTick++;
-      }
-      player.x = nextX;
-      player.climbing = onLadder && Math.abs(offset) >= 6;
-    } else if (onLadder && !aligned) player.climbing = true;
-    else player.climbing = false;
+    walk();
   }
 }
 
-function throwDynamite() {
+// Стоит ли гном ровно на уровне пола, а не посередине лестницы.
+function isLevelWithFloor() {
+  const y = game.player.y;
+  const nearestFloorY = Math.round(y / TILE) * TILE;
+  return Math.abs(y - nearestFloorY) < 0.01;
+}
+
+// Есть ли у гнома опора: лестница, пол или голова гоблина в яме.
+function hasSupport() {
+  const player = game.player;
+  if (isLadder(playerCol(), feetRowAt(player.y))) return true;
+  if (!isLevelWithFloor()) return false;
+
+  const rowBelow = Math.floor((player.y + 16) / TILE);
+  const holdsAt = (x) => {
+    const col = Math.floor(x / TILE);
+    return canStandOn(col, rowBelow);
+  };
+  // Проверяем под левой и под правой ногой
+  return holdsAt(player.x + 5) || holdsAt(player.x + 10);
+}
+
+function canStandOn(col, row) {
+  return isSolid(col, row) || isLadder(col, row) || isTrappedGoblinAt(col, row);
+}
+
+function fall() {
+  const player = game.player;
+  const col = playerCol();
+  player.x += clamp(col * TILE - player.x, -2, 2); // сдвигаем к середине клетки
+
+  let nextY = player.y + CONFIG.fallSpeed;
+  const nextRow = feetRowAt(nextY);
+  const entersNewRow = nextRow > feetRowAt(player.y);
+  if (entersNewRow && canStandOn(col, nextRow)) nextY = (nextRow - 1) * TILE; // приземлились
+
+  player.y = nextY;
+  player.isClimbing = false;
+  player.isFalling = true;
+}
+
+// Лезет вверх или вниз. Возвращает true, если гном сдвинулся.
+function climb() {
+  const player = game.player;
+  const col = playerCol();
+  const isOnLadder = isLadder(col, feetRowAt(player.y));
+  const rowBelow = Math.floor((player.y + 16) / TILE);
+
+  const canGoUp = isOnLadder;
+  const canGoDown =
+    isLadder(col, rowBelow) || (isOnLadder && (!isLevelWithFloor() || !isSolid(col, rowBelow)));
+
+  let nextY = player.y;
+  if (keys.up && canGoUp) {
+    nextY = player.y - CONFIG.climbSpeed;
+    const headRow = Math.floor(nextY / TILE);
+    const feetRow = feetRowAt(nextY);
+    if (isSolid(col, headRow))
+      nextY = (headRow + 1) * TILE; // упёрлись головой
+    else if (!isLadder(col, feetRow)) nextY = feetRow * TILE; // лестница кончилась
+  } else if (keys.down && canGoDown) {
+    nextY = player.y + CONFIG.climbSpeed;
+    const feetRow = feetRowAt(nextY);
+    if (isSolid(col, feetRow)) nextY = (feetRow - 1) * TILE; // встали на пол
+  }
+
+  if (nextY === player.y) return false;
+  player.y = nextY;
+  player.x += clamp(col * TILE - player.x, -1.6, 1.6); // сдвигаем к середине лестницы
+  player.isClimbing = true;
+  player.isMoving = true;
+  player.animationTick++;
+  return true;
+}
+
+// Бежит влево или вправо.
+function walk() {
+  const player = game.player;
+  const isOnLadder = isLadder(playerCol(), feetRowAt(player.y));
+  const direction = Number(keys.right) - Number(keys.left);
+  if (direction === 0) {
+    player.isClimbing = isOnLadder && !isLevelWithFloor();
+    return;
+  }
+  player.facing = direction;
+
+  // Если гном сходит с лестницы, плавно ставим его на уровень пола
+  const floorY = Math.round(player.y / TILE) * TILE;
+  const offset = player.y - floorY;
+  if (Math.abs(offset) <= 2) player.y = floorY;
+  else player.y -= 2 * Math.sign(offset);
+
+  const speed = CONFIG.runSpeed * (1 + 0.1 * upgradeLevel('fastBoots'));
+  let nextX = player.x + direction * speed;
+  const frontX = direction > 0 ? nextX + 12 : nextX + 3;
+  const frontCol = Math.floor(frontX / TILE);
+  const headRow = Math.floor(player.y / TILE);
+  const hitsWall = isSolid(frontCol, headRow) || isSolid(frontCol, feetRowAt(player.y));
+  if (hitsWall) nextX = direction > 0 ? frontCol * TILE - 12.01 : (frontCol + 1) * TILE - 3;
+
+  if (Math.abs(nextX - player.x) > 0.05) {
+    player.isMoving = true;
+    player.animationTick++;
+  }
+  player.x = nextX;
+  player.isClimbing = isOnLadder && Math.abs(offset) >= 6;
+}
+
+// ---------- Динамит и заморозка ----------
+
+// Кладёт шашку под ноги.
+export function throwDynamite() {
   const player = game.player;
   if (game.mode !== 'play' || player.deathTimer) return;
-  const col = Math.floor((player.x + 8) / TILE),
-    row = Math.round(player.y / TILE);
-  if (
-    game.dynamite < 1 ||
-    player.falling ||
-    !(isSolid(col, row + 1) || isLadder(col, row + 1)) ||
-    game.bombs.some((bomb) => bomb.col === col && bomb.row === row)
-  )
-    return SFX.no();
+
+  const col = playerCol();
+  const row = Math.round(player.y / TILE);
+  const isStanding = !player.isFalling && (isSolid(col, row + 1) || isLadder(col, row + 1));
+  const hasBombHere = game.bombs.some((bomb) => bomb.col === col && bomb.row === row);
+  if (game.dynamite < 1 || !isStanding || hasBombHere) {
+    sounds.notAllowed();
+    return;
+  }
+
   game.dynamite--;
-  game.bombs.push({ col, row, fuse: CFG.fuse });
-  SFX.fuse();
+  game.bombs.push({ col, row, fuse: CONFIG.fuseTime });
+  sounds.lightFuse();
   updateHud();
 }
 
-function useFreeze() {
+// Замораживает всех врагов вокруг.
+export function useFreeze() {
   const player = game.player;
   if (game.mode !== 'play' || player.deathTimer) return;
-  if (game.freezes < 1) return SFX.no();
+  if (game.freezes < 1) {
+    sounds.notAllowed();
+    return;
+  }
+
   game.freezes--;
-  SFX.ice();
-  game.wave = { x: player.x + 8, y: player.y + 8, radius: 0 };
-  const duration = CFG.freezeTime + 120 * upgradeLevel('fro');
-  for (const enemy of game.enemies)
-    if (
-      Math.hypot(enemy.x - player.x, enemy.y - player.y) < CFG.freezeRadius * TILE &&
-      !enemy.spawning
-    )
-      enemy.frozen = duration;
+  const duration = CONFIG.freezeTime + 120 * upgradeLevel('longFreeze');
+  for (const enemy of game.enemies) {
+    const distance = Math.hypot(enemy.x - player.x, enemy.y - player.y);
+    if (distance < CONFIG.freezeRadius * TILE && !enemy.spawning) enemy.frozen = duration;
+  }
+  game.freezeWave = { x: player.x + 8, y: player.y + 8, radius: 0 };
+  sounds.freeze();
   updateHud();
 }
 
-function killPlayer(killer) {
+// ---------- Гибель ----------
+
+// Начинает сцену гибели. killer: враг, который поймал гнома (при взрыве его нет).
+export function killPlayer(killer = null) {
   const player = game.player;
   if (player.deathTimer || player.invulnerable) return;
-  player.deathTimer = DEATH_TIME;
-  player.eater = killer || null;
-  SFX.die();
+
+  player.deathTimer = CONFIG.deathTime;
+  player.eater = killer;
+  sounds.death();
   game.shake = 10;
-  spawnBlood(player.x + 8, player.y + 8, 36, 4.2);
+  addBlood(player.x + 8, player.y + 8, 36, 4.2);
+
+  const hatDirection = Math.random() < 0.5 ? -1 : 1;
   player.hat = {
     x: player.x + 3,
     y: player.y,
-    vx: (Math.random() < 0.5 ? -1 : 1) * (0.8 + Math.random()),
-    vy: -3.6,
+    speedX: hatDirection * (0.8 + Math.random()),
+    speedY: -3.6,
   };
 }
 
-/* гном убит: монстры подтягиваются и грызут, кровь брызжет, каска падает */
-function updateDeathScene() {
-  const player = game.player,
-    timer = player.deathTimer;
+// Один кадр сцены гибели: враги грызут гнома, летит кровь, падает каска.
+export function updateDeathScene() {
+  const player = game.player;
   for (const enemy of game.enemies) {
-    if (enemy.spawning || enemy.frozen || enemy.trapped) continue;
-    const near =
-      enemy === player.eater ||
-      (enemy.kind === 'bat'
-        ? Math.hypot(enemy.x - player.x, enemy.y - player.y) < 56
-        : Math.abs(enemy.y - player.y) < 8 && Math.abs(enemy.x - player.x) < 48);
-    if (near) {
-      const side = enemy === player.eater ? 0 : enemy.x < player.x ? -6 : 6;
-      enemy.x += clamp(player.x + side - enemy.x, -1.4, 1.4);
-      enemy.y += clamp(player.y - enemy.y, -1.4, 1.4);
-      enemy.feeding = 1;
-    }
+    enemy.isEating = isNearFood(enemy);
+    if (enemy.isEating) moveToFood(enemy);
   }
-  if (timer > 30 && timer % 12 === 0) {
-    spawnBlood(player.x + 8, player.y + 10, 12, 3.2);
-    SFX.chomp();
+
+  const isBiteTime = player.deathTimer > 30 && player.deathTimer % 12 === 0;
+  if (isBiteTime) {
+    addBlood(player.x + 8, player.y + 10, 12, 3.2);
+    sounds.bite();
     game.shake = 3;
   }
-  const hat = player.hat;
-  if (hat) {
-    hat.vy = Math.min(4, hat.vy + 0.18);
-    const nextY = hat.y + hat.vy,
-      row = Math.floor((nextY + 5) / TILE);
-    if (hat.vy > 0 && isSolid(Math.floor((hat.x + 5) / TILE), row)) {
-      hat.y = row * TILE - 5;
-      hat.vy = hat.vy > 1.2 ? -hat.vy * 0.35 : 0;
-      hat.vx *= 0.6;
-    } else hat.y = nextY;
-    const nextCol = Math.floor((hat.x + 5 + hat.vx * 3) / TILE);
-    if (isSolid(nextCol, Math.floor((hat.y + 2) / TILE))) hat.vx = -hat.vx * 0.5;
-    else hat.x += hat.vx;
+
+  moveHat();
+}
+
+// Достаточно ли враг близко, чтобы прибежать на обед.
+function isNearFood(enemy) {
+  const player = game.player;
+  if (enemy.spawning || enemy.frozen || enemy.trapped) return false;
+  if (enemy === player.eater) return true;
+  const distanceX = Math.abs(enemy.x - player.x);
+  const distanceY = Math.abs(enemy.y - player.y);
+  if (enemy.kind === 'bat') return Math.hypot(distanceX, distanceY) < 56;
+  return distanceY < 8 && distanceX < 48;
+}
+
+function moveToFood(enemy) {
+  const player = game.player;
+  // Главный обидчик садится прямо на гнома, остальные рядом
+  let shift = 0;
+  if (enemy !== player.eater) shift = enemy.x < player.x ? -6 : 6;
+  enemy.x += clamp(player.x + shift - enemy.x, -1.4, 1.4);
+  enemy.y += clamp(player.y - enemy.y, -1.4, 1.4);
+}
+
+// Каска летит, отскакивает от пола и от стен.
+function moveHat() {
+  const hat = game.player.hat;
+  if (!hat) return;
+
+  hat.speedY = Math.min(4, hat.speedY + 0.18);
+  const nextY = hat.y + hat.speedY;
+  const middleCol = Math.floor((hat.x + 5) / TILE);
+  const bottomRow = Math.floor((nextY + 5) / TILE);
+  if (hat.speedY > 0 && isSolid(middleCol, bottomRow)) {
+    hat.y = bottomRow * TILE - 5;
+    hat.speedY = hat.speedY > 1.2 ? -hat.speedY * 0.35 : 0;
+    hat.speedX *= 0.6;
+  } else {
+    hat.y = nextY;
   }
+
+  const nextCol = Math.floor((hat.x + 5 + hat.speedX * 3) / TILE);
+  if (isSolid(nextCol, Math.floor((hat.y + 2) / TILE))) hat.speedX *= -0.5;
+  else hat.x += hat.speedX;
+}
+
+// Возвращает гнома в начало этажа после гибели.
+export function revivePlayer() {
+  const player = game.player;
+  player.x = game.start.col * TILE;
+  player.y = game.start.row * TILE;
+  player.invulnerable = 150;
+  player.isFalling = false;
+  player.isClimbing = false;
+  player.eater = null;
+  player.hat = null;
+  for (const enemy of game.enemies) enemy.isEating = false;
 }

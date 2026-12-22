@@ -19,48 +19,56 @@
       <div id="stage">
         <div id="hud" class="px">
           <div>
-            <span>СЧЁТ <b id="hs" style="font-weight: 400">000000</b></span
-            ><span>ЭТАЖ <b id="hf" style="font-weight: 400">01</b></span
-            ><span>РЕКОРД <b id="hh" style="font-weight: 400">000000</b></span>
+            <span>СЧЁТ <b id="hud-score" style="font-weight: 400">000000</b></span
+            ><span>ЭТАЖ <b id="hud-floor" style="font-weight: 400">01</b></span
+            ><span>РЕКОРД <b id="hud-record" style="font-weight: 400">000000</b></span>
           </div>
           <div>
-            <span><img id="i-dyn" alt="Динамит" /><b id="hd" style="font-weight: 400">x3</b></span
+            <span
+              ><img id="icon-dynamite" alt="Динамит" /><b id="hud-dynamite" style="font-weight: 400"
+                >x3</b
+              ></span
             ><span
-              ><img id="i-cry" alt="Заморозка" /><b id="hi" style="font-weight: 400">x1</b></span
-            ><span><img id="i-coin" alt="Золото" /><b id="hg" style="font-weight: 400">0</b></span
+              ><img id="icon-freeze" alt="Заморозка" /><b id="hud-freezes" style="font-weight: 400"
+                >x1</b
+              ></span
+            ><span
+              ><img id="icon-coin" alt="Золото" /><b id="hud-gold" style="font-weight: 400"
+                >0</b
+              ></span
             ><span style="color: var(--ice)"
-              >ОСТАЛОСЬ <b id="hl" style="font-weight: 400">0</b></span
+              >ОСТАЛОСЬ <b id="hud-left" style="font-weight: 400">0</b></span
             ><span id="lives" aria-label="Жизни"></span>
           </div>
         </div>
-        <canvas id="c" role="img" aria-label="Игровое поле"></canvas>
+        <canvas id="board" role="img" aria-label="Игровое поле"></canvas>
         <div id="toast" class="px" aria-live="polite"></div>
       </div>
       <div id="pad">
         <div id="dpad" aria-label="Движение"><i></i><i></i><i></i><i></i></div>
         <div id="acts">
-          <button id="b-dyn" aria-label="Бросить динамит"><img alt="" /></button
-          ><button id="b-ice" aria-label="Заморозить врагов"><img alt="" /></button>
+          <button id="button-dynamite" aria-label="Бросить динамит"><img alt="" /></button
+          ><button id="button-freeze" aria-label="Заморозить врагов"><img alt="" /></button>
         </div>
       </div>
     </div>
     <div id="sys">
-      <button id="b-mute" aria-label="Звук">
+      <button id="button-sound" aria-label="Звук">
         <svg viewBox="0 0 12 12">
           <path d="M1 4h2V3h1V2h1V1h1v10H5v-1H4V9H3V8H1z" />
-          <path id="snd" d="M8 4h1v4H8zM10 2h1v8h-1z" />
+          <path id="sound-waves" d="M8 4h1v4H8zM10 2h1v8h-1z" />
         </svg>
       </button>
-      <button id="b-pause" aria-label="Пауза">
+      <button id="button-pause" aria-label="Пауза">
         <svg viewBox="0 0 12 12"><path d="M2 1h3v10H2zM7 1h3v10H7z" /></svg>
       </button>
     </div>
-    <div class="ov" id="o-title">
+    <div class="screen" id="screen-title">
       <div>
         <h1>Гном<br />и динамит</h1>
         <p>Соберите все монеты и кристаллы, и наверху откроется лестница на следующий этаж.</p>
-        <button class="go" id="b-start">Новая игра</button
-        ><button class="go alt" id="b-cont" hidden>Продолжить</button>
+        <button class="button" id="button-start">Новая игра</button
+        ><button class="button alt" id="button-continue" hidden>Продолжить</button>
         <ul id="keys">
           <li><kbd>← ↑ ↓ →</kbd> бег и лестницы</li>
           <li><kbd>Z</kbd> динамит</li>
@@ -69,48 +77,43 @@
         </ul>
       </div>
     </div>
-    <div class="ov" id="o-shop" hidden>
+    <div class="screen" id="screen-shop" hidden>
       <div>
-        <h2 id="sh-t">Этаж пройден!</h2>
+        <h2 id="shop-title">Этаж пройден!</h2>
         <p>
           Золота:
-          <b class="px" id="sh-g" style="color: var(--gold); font-weight: 400; font-size: 17px"></b
+          <b
+            class="px"
+            id="shop-gold"
+            style="color: var(--gold); font-weight: 400; font-size: 17px"
+          ></b
           >. Выберите одно улучшение.
         </p>
         <div id="cards"></div>
-        <button class="go alt" id="b-roll">Другие: 5</button
-        ><button class="go alt" id="b-skip">Копить дальше</button>
+        <button class="button alt" id="button-reroll">Другие: 5</button
+        ><button class="button alt" id="button-skip">Копить дальше</button>
       </div>
     </div>
-    <div class="ov" id="o-pause" hidden>
+    <div class="screen" id="screen-pause" hidden>
       <div>
         <h2>Пауза</h2>
-        <button class="go" id="b-res">Играть</button
-        ><button class="go alt" id="b-quit">В меню</button>
+        <button class="button" id="button-resume">Играть</button
+        ><button class="button alt" id="button-menu">В меню</button>
       </div>
     </div>
-    <div class="ov" id="o-over" hidden>
+    <div class="screen" id="screen-over" hidden>
       <div>
         <h2>Гном засыпан</h2>
-        <p id="ov-t"></p>
-        <button class="go" id="b-again">Ещё раз</button>
+        <p id="result-text"></p>
+        <button class="button" id="button-again">Ещё раз</button>
       </div>
     </div>
-
-    <script src="js/util.js"></script>
-    <script src="js/config.js"></script>
-    <script src="js/sprites.js"></script>
-    <script src="js/audio.js"></script>
-    <script src="js/storage.js"></script>
-    <script src="js/state.js"></script>
-    <script src="js/level.js"></script>
-    <script src="js/effects.js"></script>
-    <script src="js/player.js"></script>
-    <script src="js/enemies.js"></script>
-    <script src="js/game.js"></script>
-    <script src="js/render.js"></script>
-    <script src="js/ui.js"></script>
-    <script src="js/input.js"></script>
-    <script src="js/main.js"></script>
+    <script type="module" src="js/main.js"></script>
+    <script>
+      // с диска браузер модули не загружает, поэтому подсказываем, как запустить
+      if (location.protocol === 'file:')
+        document.querySelector('#screen-title p').textContent =
+          'Игру нужно открыть через локальный сервер: выполните npx serve в папке игры.';
+    </script>
   </body>
 </html>

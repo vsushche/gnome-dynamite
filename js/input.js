@@ -1,84 +1,128 @@
-// Клавиатура и сенсорные кнопки.
+// Управление: клавиатура и кнопки на сенсорном экране.
 
-const KEY_BINDINGS = {
+import { element } from './util.js';
+import { game, keys, releaseAllKeys } from './state.js';
+import { throwDynamite, useFreeze } from './player.js';
+import { buyUpgrade } from './shop.js';
+import { togglePause, toggleSound } from './screens.js';
+
+// ---------- Клавиатура ----------
+
+const MOVE_KEYS = {
   ArrowLeft: 'left',
-  KeyA: 'left',
   ArrowRight: 'right',
-  KeyD: 'right',
   ArrowUp: 'up',
-  KeyW: 'up',
   ArrowDown: 'down',
+  KeyA: 'left',
+  KeyD: 'right',
+  KeyW: 'up',
   KeyS: 'down',
 };
+const DYNAMITE_KEYS = ['KeyZ', 'KeyJ', 'Space'];
+const FREEZE_KEYS = ['KeyX', 'KeyK'];
+const PAUSE_KEYS = ['KeyP', 'Escape'];
+const SHOP_KEYS = ['Digit1', 'Digit2', 'Digit3'];
 
-addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.code === 'KeyM' && !e.repeat) return toggleMute();
-  if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) return togglePause();
-  if (game.mode === 'shop' && /^Digit[123]$/.test(e.code))
-    return buyUpgrade(game.offer[e.code[5] - 1]);
+addEventListener('keydown', (event) => {
+  // Не мешаем сочетаниям вроде Ctrl+R
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+  const key = event.code;
+  const isFirstPress = !event.repeat; // false, если клавишу держат
+
+  if (isFirstPress && key === 'KeyM') toggleSound();
+  if (isFirstPress && PAUSE_KEYS.includes(key)) {
+    togglePause();
+    return;
+  }
+  if (game.mode === 'shop' && SHOP_KEYS.includes(key)) {
+    buyUpgrade(game.shopOffer[SHOP_KEYS.indexOf(key)]);
+    return;
+  }
   if (game.mode !== 'play') return;
-  const k = KEY_BINDINGS[e.code];
-  if (k) {
-    keys[k] = 1;
-    e.preventDefault();
+
+  if (MOVE_KEYS[key]) {
+    keys[MOVE_KEYS[key]] = true;
+    event.preventDefault(); // чтобы страница не прокручивалась
   }
-  if (e.repeat) return;
-  if (e.code === 'KeyZ' || e.code === 'Space' || e.code === 'KeyJ') {
+  if (isFirstPress && DYNAMITE_KEYS.includes(key)) {
     throwDynamite();
-    e.preventDefault();
+    event.preventDefault();
   }
-  if (e.code === 'KeyX' || e.code === 'KeyK') useFreeze();
+  if (isFirstPress && FREEZE_KEYS.includes(key)) useFreeze();
 });
 
-addEventListener('keyup', (e) => {
-  const k = KEY_BINDINGS[e.code];
-  if (k) keys[k] = 0;
+addEventListener('keyup', (event) => {
+  const direction = MOVE_KEYS[event.code];
+  if (direction) keys[direction] = false;
 });
-const pauseOnBlur = () => {
-  keys.left = keys.right = keys.up = keys.down = 0;
+
+// Если игрок ушёл в другое окно, ставим паузу.
+function pauseWhenAway() {
+  releaseAllKeys();
   if (game.mode === 'play') togglePause();
-};
-addEventListener('blur', pauseOnBlur);
-document.addEventListener('visibilitychange', () => document.hidden && pauseOnBlur());
-const dpad = $('dpad'),
-  PAD_DIRS = ['up', 'right', 'down', 'left'];
+}
 
-const readDpad = (e) => {
-  const b = dpad.getBoundingClientRect(),
-    x = e.clientX - b.left - b.width / 2,
-    y = e.clientY - b.top - b.height / 2;
-  keys.left = keys.right = keys.up = keys.down = 0;
-  if (Math.hypot(x, y) > 12) {
-    if (Math.abs(x) > Math.abs(y) * 0.45) keys[x > 0 ? 'right' : 'left'] = 1;
-    if (Math.abs(y) > Math.abs(x) * 0.45) keys[y > 0 ? 'down' : 'up'] = 1;
+addEventListener('blur', pauseWhenAway);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pauseWhenAway();
+});
+
+// ---------- Сенсорный экран ----------
+
+const dpad = element('dpad');
+const DPAD_ORDER = ['up', 'right', 'down', 'left']; // порядок стрелок в index.html
+
+// По месту касания понимает, куда идти. По диагонали нажимаются сразу две стрелки.
+function readDpad(event) {
+  const box = dpad.getBoundingClientRect();
+  const x = event.clientX - (box.left + box.width / 2);
+  const y = event.clientY - (box.top + box.height / 2);
+
+  releaseAllKeys();
+  const isInCenter = Math.hypot(x, y) <= 12;
+  if (!isInCenter) {
+    if (Math.abs(x) > Math.abs(y) * 0.45) keys[x > 0 ? 'right' : 'left'] = true;
+    if (Math.abs(y) > Math.abs(x) * 0.45) keys[y > 0 ? 'down' : 'up'] = true;
   }
   highlightDpad();
-};
+}
 
-const highlightDpad = () =>
-  PAD_DIRS.forEach((k, i) => dpad.children[i].classList.toggle('on', !!keys[k]));
-dpad.addEventListener('pointerdown', (e) => {
-  e.preventDefault();
-  try {
-    dpad.setPointerCapture(e.pointerId);
-  } catch (_) {}
-  readDpad(e);
-});
-dpad.addEventListener('pointermove', (e) => {
-  if (e.buttons || e.pressure) readDpad(e);
-});
-for (const t of ['pointerup', 'pointercancel'])
-  dpad.addEventListener(t, () => {
-    keys.left = keys.right = keys.up = keys.down = 0;
-    highlightDpad();
+function highlightDpad() {
+  DPAD_ORDER.forEach((direction, i) => {
+    dpad.children[i].classList.toggle('on', keys[direction]);
   });
-$('b-dyn').addEventListener('pointerdown', (e) => {
-  e.preventDefault();
+}
+
+function releaseDpad() {
+  releaseAllKeys();
+  highlightDpad();
+}
+
+dpad.addEventListener('pointerdown', (event) => {
+  event.preventDefault();
+  try {
+    dpad.setPointerCapture(event.pointerId); // следим за пальцем, даже если он съехал
+  } catch (error) {
+    // Не все браузеры это умеют
+  }
+  readDpad(event);
+});
+dpad.addEventListener('pointermove', (event) => {
+  const isPressed = event.buttons > 0 || event.pressure > 0;
+  if (isPressed) readDpad(event);
+});
+dpad.addEventListener('pointerup', releaseDpad);
+dpad.addEventListener('pointercancel', releaseDpad);
+
+element('button-dynamite').addEventListener('pointerdown', (event) => {
+  event.preventDefault();
   throwDynamite();
 });
-$('b-ice').addEventListener('pointerdown', (e) => {
-  e.preventDefault();
+element('button-freeze').addEventListener('pointerdown', (event) => {
+  event.preventDefault();
   useFreeze();
 });
-addEventListener('contextmenu', (e) => e.preventDefault());
+
+// Долгое нажатие не должно открывать меню браузера.
+addEventListener('contextmenu', (event) => event.preventDefault());

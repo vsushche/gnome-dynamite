@@ -1,43 +1,46 @@
-// Спрайты: каждый символ это пиксель, цвета берутся из PALETTE.
+// Картинки игры. Они нарисованы буквами: одна буква это один пиксель.
+//
+// Точка значит «прозрачно», остальные буквы это цвета из COLORS.
+// Чтобы изменить картинку, просто замените буквы.
 
-const PALETTE = {
-  y: '#f7b51c',
-  Y: '#ffe88a',
-  o: '#a85a0a',
-  w: '#ffffff',
-  W: '#fff6b0',
-  s: '#f0b080',
-  S: '#d98858',
-  e: '#10101a',
-  b: '#f2efe6',
-  B: '#c4c0b6',
-  r: '#9a5526',
-  R: '#5e3013',
-  u: '#2e6fb8',
-  k: '#4a2a16',
-  p: '#7d4bb0',
-  P: '#a06fd6',
-  d: '#4d2a78',
-  g: '#ffe14a',
-  m: '#1d0c2a',
-  t: '#f4f1e4',
-  n: '#6b4a2c',
-  N: '#45301c',
-  a: '#b3202c',
-  A: '#6e0f20',
-  c: '#48d8f5',
-  C: '#d8fbff',
-  v: '#1580b8',
-  x: '#d6281f',
-  X: '#ff7a5c',
-  z: '#7d1010',
-  q: '#8d97ab',
-  Q: '#d7dfee',
-  l: '#57b04a',
+const COLORS = {
+  y: '#f7b51c', // жёлтый
+  Y: '#ffe88a', // светло-жёлтый
+  o: '#a85a0a', // тёмно-оранжевый
+  w: '#ffffff', // белый
+  W: '#fff6b0', // свет фонаря
+  s: '#f0b080', // кожа
+  S: '#d98858', // кожа в тени
+  e: '#10101a', // глаза
+  b: '#f2efe6', // борода
+  B: '#c4c0b6', // борода в тени
+  r: '#9a5526', // куртка
+  R: '#5e3013', // куртка в тени
+  u: '#2e6fb8', // синие штаны
+  k: '#4a2a16', // ботинки
+  p: '#7d4bb0', // кожа гоблина
+  P: '#a06fd6', // светлая кожа гоблина
+  d: '#4d2a78', // тёмная кожа гоблина
+  g: '#ffe14a', // жёлтые глаза и огонь
+  m: '#1d0c2a', // рот гоблина
+  t: '#f4f1e4', // зубы и когти
+  n: '#6b4a2c', // одежда гоблина
+  N: '#45301c', // одежда в тени
+  a: '#b3202c', // летучая мышь
+  A: '#6e0f20', // летучая мышь в тени
+  c: '#48d8f5', // лёд
+  C: '#d8fbff', // светлый лёд
+  v: '#1580b8', // тёмный лёд
+  x: '#d6281f', // красный
+  X: '#ff7a5c', // светло-красный
+  z: '#7d1010', // тёмно-красный
+  q: '#8d97ab', // металл
+  Q: '#d7dfee', // светлый металл
 };
 
-const SPRITE_SRC = {
-  hero1: `......yyyy......
+const PICTURES = {
+  gnome: `
+......yyyy......
 ....yyYYYyy.....
 ...yyYYYyyywW...
 ...yyyyyyyywW...
@@ -53,7 +56,8 @@ const SPRITE_SRC = {
 ...uuuuuuuu.....
 ..uuu...uuu.....
 .kkk.....kkk....`,
-  climb: `.....yyyyyy.....
+  gnomeClimb: `
+.....yyyyyy.....
 ....yyYYyyyy....
 ...yyyYyyyyyy...
 ...yyyyyyyyyy...
@@ -69,7 +73,8 @@ const SPRITE_SRC = {
 ....uuu..uuu....
 ....kkk..uuu....
 .........kkk....`,
-  gob: `................
+  goblin: `
+................
 .....pppppp.....
 p...pPPPPPPp...p
 pp.ppPPPPPPpp.pp
@@ -85,7 +90,8 @@ dppppgePPgeppppd
 .....pp..pp.....
 ....ppp..pp.....
 ....ddd..ddd....`,
-  bat1: `a..............a
+  batWingsUp: `
+a..............a
 aa...a....a...aa
 aaa..aa..aa..aaa
 aAaa.aaaaaa.aaAa
@@ -94,7 +100,8 @@ aAAaaagaagaaaAAa
 .a.aAaattaaAa.a.
 ....a.aaaa.a....
 ......a..a......`,
-  bat2: `................
+  batWingsDown: `
+................
 .....a....a.....
 .....aa..aa.....
 .....aaaaaa.....
@@ -103,7 +110,8 @@ aAAaaagaagaaaAAa
 .aAAAaattaaAAAa.
 aAAa..aaaa..aAAa
 aA.a..a..a..a.Aa`,
-  coin: `..oooo..
+  coin: `
+..oooo..
 .oYYyyo.
 oYYyyyyo
 oYyooyyo
@@ -111,11 +119,13 @@ oYyooyyo
 oyyyyyyo
 .oyyyyo.
 ..oooo..`,
-  small: `.oo.
+  smallCoin: `
+.oo.
 oYyo
 oyyo
 .oo.`,
-  cry: `....v....
+  crystal: `
+....v....
 ...vCv...
 ..vCCcv..
 ..vCccv..
@@ -126,7 +136,8 @@ oyyo
 ..vcccv..
 ...vcv...
 ....v....`,
-  dyn: `.......gW.
+  dynamite: `
+.......gW.
 ......B...
 .....B....
 ..zz.Bzz..
@@ -136,12 +147,14 @@ oyyo
 .xXzxXzxX.
 .xXzxXzxX.
 ..zz.zz.zz`,
-  helm: `...yyyy...
+  helmet: `
+...yyyy...
 ..yYWWyy..
 .yYYwwyyy.
 .yyyyyyyy.
 oooooooooo`,
-  mag: `.xxx....xxx.
+  magnet: `
+.xxx....xxx.
 .xXx....xxx.
 .xXx....xxx.
 .xXx....xxx.
@@ -153,7 +166,8 @@ oooooooooo`,
 ............
 QQQ......QQQ
 .Q........Q.`,
-  boo: `............
+  boot: `
+............
 ..rrrr......
 ..rRRr......
 ..rrrr......
@@ -165,7 +179,8 @@ QQQ......QQQ
 QQ..........
 .QQQ..QQ....
 ............`,
-  vei: `............
+  goldOre: `
+............
 ...qqqqq....
 ..qQqqyYq...
 .qQqqyyyqq..
@@ -177,7 +192,8 @@ QQ..........
 ..qqqqqqqq..
 ............
 ............`,
-  bla: `.....g......
+  blast: `
+.....g......
 .g...y...g..
 ..y..Y..y...
 ...yYWYy....
@@ -189,7 +205,8 @@ gyYWwwwWYyg.
 .g...y...g..
 .....g......
 ............`,
-  fro: `.....C......
+  snowflake: `
+.....C......
 ..C..C..C...
 ...C.C.C....
 ....CCC.....
@@ -203,61 +220,72 @@ CCCCCCCCCCC.
 ............`,
 };
 
-SPRITE_SRC.hero2 = SPRITE_SRC.hero1
-  .split('\n')
-  .slice(0, 13)
-  .concat('....uuuuuu......', '.....uuuu.......', '.....kkkkk......')
-  .join('\n');
-const sprites = {},
-  spriteUrls = {};
+// Бегущий гном: верх такой же, другие только ноги.
+const GNOME_STEP_LEGS = `
+....uuuuuu......
+.....uuuu.......
+.....kkkkk......`;
+PICTURES.gnomeStep = pictureLines(PICTURES.gnome).slice(0, 13).join('\n') + GNOME_STEP_LEGS;
 
-for (const k in SPRITE_SRC) {
-  const rows = SPRITE_SRC[k].split('\n'),
-    c = document.createElement('canvas');
-  c.width = Math.max(...rows.map((r) => r.length));
-  c.height = rows.length;
-  const g = c.getContext('2d');
-  rows.forEach((r, y) =>
-    [...r].forEach((ch, x) => {
-      if (PALETTE[ch]) {
-        g.fillStyle = PALETTE[ch];
-        g.fillRect(x, y, 1, 1);
-      }
-    }),
-  );
-  const f = document.createElement('canvas');
-  f.width = c.width;
-  f.height = c.height;
-  const h = f.getContext('2d');
-  h.translate(c.width, 0);
-  h.scale(-1, 1);
-  h.drawImage(c, 0, 0);
-  sprites[k] = c;
-  c.flip = f;
-  spriteUrls[k] = c.toDataURL();
+// sprites.gnome.normal это обычная картинка, sprites.gnome.flipped отражённая.
+export const sprites = {};
+// То же самое в виде адреса для тега <img>.
+export const spriteUrls = {};
+
+for (const name in PICTURES) {
+  const normal = drawPicture(pictureLines(PICTURES[name]));
+  sprites[name] = { normal, flipped: flip(normal) };
+  spriteUrls[name] = normal.toDataURL();
 }
 
-const UPGRADE_ICONS = {
-  dyn: 'dyn',
-  imm: 'helm',
-  mag: 'mag',
-  fro: 'fro',
-  bla: 'bla',
-  boo: 'boo',
-  vei: 'vei',
-  lif: 'helm',
-};
-const makeGlow = (col, r) => {
-  const c = document.createElement('canvas');
-  c.width = c.height = r * 2;
-  const g = c.getContext('2d'),
-    q = g.createRadialGradient(r, r, 0, r, r, r);
-  q.addColorStop(0, col);
-  q.addColorStop(1, 'transparent');
-  g.fillStyle = q;
-  g.fillRect(0, 0, r * 2, r * 2);
-  return c;
-};
-const GLOW_ICE = makeGlow('rgba(70,215,255,.5)', 14),
-  GLOW_GOLD = makeGlow('rgba(255,190,50,.6)', 36),
-  GLOW_FIRE = makeGlow('rgba(255,150,40,.9)', 44);
+function pictureLines(text) {
+  return text.trim().split('\n');
+}
+
+function createCanvas(width, height) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  return canvas;
+}
+
+// Превращает буквы в настоящую картинку.
+function drawPicture(lines) {
+  const width = Math.max(...lines.map((line) => line.length));
+  const canvas = createCanvas(width, lines.length);
+  const pen = canvas.getContext('2d');
+  lines.forEach((line, y) => {
+    [...line].forEach((letter, x) => {
+      if (letter === '.') return;
+      pen.fillStyle = COLORS[letter];
+      pen.fillRect(x, y, 1, 1);
+    });
+  });
+  return canvas;
+}
+
+// Отражает картинку слева направо.
+function flip(picture) {
+  const canvas = createCanvas(picture.width, picture.height);
+  const pen = canvas.getContext('2d');
+  pen.translate(picture.width, 0);
+  pen.scale(-1, 1);
+  pen.drawImage(picture, 0, 0);
+  return canvas;
+}
+
+// Мягкое круглое сияние: яркое в середине и прозрачное по краям.
+function createGlow(color, radius) {
+  const canvas = createCanvas(radius * 2, radius * 2);
+  const pen = canvas.getContext('2d');
+  const gradient = pen.createRadialGradient(radius, radius, 0, radius, radius, radius);
+  gradient.addColorStop(0, color);
+  gradient.addColorStop(1, 'transparent');
+  pen.fillStyle = gradient;
+  pen.fillRect(0, 0, radius * 2, radius * 2);
+  return canvas;
+}
+
+export const GLOW_ICE = createGlow('rgba(70,215,255,.5)', 14);
+export const GLOW_GOLD = createGlow('rgba(255,190,50,.6)', 36);
+export const GLOW_FIRE = createGlow('rgba(255,150,40,.9)', 44);

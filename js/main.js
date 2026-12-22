@@ -1,65 +1,103 @@
-// Размер экрана, игровой цикл и запуск.
+// Отсюда всё начинается: подгоняем размер экрана и запускаем игру.
 
-let isTouch = matchMedia('(pointer:coarse)').matches;
+import { clamp, element, randInt } from './util.js';
+import { game } from './state.js';
+import { makeLevel } from './level.js';
+import { updateEnemy } from './enemies.js';
+import { updateGame } from './game.js';
+import { drawGame, resizeBoard } from './render.js';
+import { updateHud } from './hud.js';
+import { showTitle } from './screens.js';
+import './input.js';
 
+// ---------- Размер экрана ----------
+
+const BOARD_WIDTH = 384;
+const BOARD_HEIGHT = 256;
+const TOUCH_BUTTONS_HEIGHT = 192;
+
+let isTouchScreen = matchMedia('(pointer:coarse)').matches;
+
+// Высота счётчиков зависит от того, насколько увеличено поле.
+function hudHeight(zoom) {
+  return clamp(zoom * 7, 9.5, 22) * 5.2;
+}
+
+// Делает поле как можно больше, но так, чтобы всё поместилось.
 function fitScreen() {
-  const classes = document.body.classList;
-  classes.toggle('touch', isTouch);
-  const landscape = innerWidth > innerHeight;
-  classes.toggle('land', landscape);
-  const padHeight = isTouch && !landscape ? 192 : 0,
-    screenW = innerWidth,
-    screenH = innerHeight - padHeight;
-  let unit = screenW / 384;
-  const hudHeight = (unit) => clamp(unit * 7, 9.5, 22) * 5.2;
-  for (let i = 0; i < 4; i++) unit = Math.min(screenW / 384, (screenH - hudHeight(unit)) / 256);
-  document.documentElement.style.setProperty('--u', Math.max(0.5, unit) + 'px');
-  // место под кнопки звука и паузы, если поле доходит до угла экрана
-  $('hud').style.paddingRight =
-    (screenW - unit * 384) / 2 < 112 && (screenH - hudHeight(unit) - 256 * unit) / 2 < 50
-      ? Math.max(0, 114 - (screenW - unit * 384) / 2) + 'px'
-      : '';
-  pixelScale = clamp(Math.ceil(unit * (devicePixelRatio || 1) - 0.15), 1, isTouch ? 3 : 4);
-  canvas.width = COLS * TILE * pixelScale;
-  canvas.height = ROWS * TILE * pixelScale;
+  const isLandscape = innerWidth > innerHeight;
+  document.body.classList.toggle('touch', isTouchScreen);
+  document.body.classList.toggle('land', isLandscape);
+
+  // На телефоне, который держат вертикально, внизу нужно место для кнопок
+  const buttonsHeight = isTouchScreen && !isLandscape ? TOUCH_BUTTONS_HEIGHT : 0;
+  const freeHeight = innerHeight - buttonsHeight;
+
+  // Размер счётчиков зависит от увеличения, а увеличение от счётчиков,
+  // поэтому уточняем ответ несколько раз
+  const zoomByWidth = innerWidth / BOARD_WIDTH;
+  let zoom = zoomByWidth;
+  for (let i = 0; i < 4; i++) {
+    const zoomByHeight = (freeHeight - hudHeight(zoom)) / BOARD_HEIGHT;
+    zoom = Math.min(zoomByWidth, zoomByHeight);
+  }
+  document.documentElement.style.setProperty('--u', Math.max(0.5, zoom) + 'px');
+
+  // Кнопки звука и паузы висят в углу. Если счётчики до них достают, сдвигаем счётчики
+  const sideGap = (innerWidth - zoom * BOARD_WIDTH) / 2;
+  const topGap = (freeHeight - hudHeight(zoom) - zoom * BOARD_HEIGHT) / 2;
+  const isUnderButtons = sideGap < 112 && topGap < 50;
+  element('hud').style.paddingRight = isUnderButtons ? Math.max(0, 114 - sideGap) + 'px' : '';
+
+  // На экранах с высокой чёткостью рисуем подробнее
+  const pixelsPerDot = Math.ceil(zoom * (devicePixelRatio || 1) - 0.15);
+  resizeBoard(clamp(pixelsPerDot, 1, isTouchScreen ? 3 : 4));
 }
 
 addEventListener('resize', fitScreen);
 addEventListener(
   'touchstart',
   () => {
-    if (!isTouch) {
-      isTouch = true;
-      fitScreen();
-    }
+    if (isTouchScreen) return;
+    isTouchScreen = true; // коснулись экрана, значит нужны кнопки
+    fitScreen();
   },
   { passive: true },
 );
-fitScreen();
-let lastTime = 0,
-  accumulator = 0;
 
-function frame(now) {
-  requestAnimationFrame(frame);
-  accumulator = Math.min(100, accumulator + now - lastTime);
-  lastTime = now;
-  let updated = false;
-  while (accumulator >= 1000 / 60) {
-    accumulator -= 1000 / 60;
-    updated = true;
+// ---------- Игровой цикл ----------
+
+const FRAME_TIME = 1000 / 60; // игра считает ровно 60 кадров в секунду
+let previousTime = 0;
+let unusedTime = 0;
+
+// Браузер вызывает эту функцию перед каждым обновлением экрана.
+// Экраны бывают на 60, 120 и 144 Гц, поэтому считаем, сколько времени прошло,
+// и делаем столько шагов игры, сколько в него помещается.
+function onFrame(now) {
+  requestAnimationFrame(onFrame);
+  unusedTime = Math.min(100, unusedTime + now - previousTime);
+  previousTime = now;
+
+  let hasUpdated = false;
+  while (unusedTime >= FRAME_TIME) {
+    unusedTime -= FRAME_TIME;
+    hasUpdated = true;
     if (game.mode === 'play') updateGame();
-    else if (game.mode === 'title') {
-      game.tick++;
-      for (const e of game.enemies) updateEnemy(e);
-    }
+    if (game.mode === 'title') game.enemies.forEach(updateEnemy); // враги бродят за меню
   }
-  if (updated) drawGame();
+  if (hasUpdated) drawGame();
 }
 
-game.respawns = [];
+// ---------- Запуск ----------
+
+fitScreen();
+
+// За меню показываем случайный этаж
 game.floor = 1 + randInt(3);
 makeLevel();
 game.floor = 1;
 updateHud();
+
 showTitle();
-requestAnimationFrame(frame);
+requestAnimationFrame(onFrame);
