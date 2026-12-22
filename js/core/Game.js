@@ -1,5 +1,6 @@
 // Главный класс. Собирает все части игры вместе и переключает состояния.
 
+import { Analytics } from './Analytics.js';
 import { EVENTS, EventBus } from './EventBus.js';
 import { Run } from './Run.js';
 import { SaveStorage } from './SaveStorage.js';
@@ -32,6 +33,7 @@ export class Game {
     this.#synthesizer = new Synthesizer(this.storage);
     this.music = new Music(this.#synthesizer);
     new SoundEffects(this.#synthesizer, this.events);
+    new Analytics(this);
 
     this.#worldFactory = new WorldFactory(this.events, this.controls);
     this.#listenToEvents();
@@ -74,6 +76,7 @@ export class Game {
 
   startNewRun() {
     this.#startRun(new Run());
+    this.events.emit(EVENTS.gameStarted);
   }
 
   continueRun() {

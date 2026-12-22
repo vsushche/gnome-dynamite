@@ -41,6 +41,7 @@ python3 -m http.server
 | как строятся этажи                      | `js/world/LevelBuilder.js`                           |
 | клавиши                                 | `js/input/Keyboard.js`                               |
 | тексты в меню                           | `index.html`                                         |
+| что считает статистика                  | `js/core/Analytics.js`                               |
 
 ## С чего начать читать
 

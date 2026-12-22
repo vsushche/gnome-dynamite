@@ -335,6 +335,14 @@ h2 {
   align-items: center;
   gap: 8px;
 }
+#privacy {
+  margin: 28px auto 0;
+  font-size: 15px;
+  color: #aab3cf;
+}
+#privacy a {
+  color: inherit;
+}
 kbd {
   font:
     400 12px/1 'Press Start 2P',

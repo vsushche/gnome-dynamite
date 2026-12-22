@@ -20,9 +20,10 @@ export class ShopState extends GameState {
   }
 
   buyCard(cardNumber) {
+    const upgrade = this.#shop.offer[cardNumber];
     const isBought = this.#shop.buy(cardNumber);
     if (!isBought) return;
-    this.game.events.emit(EVENTS.upgradeBought);
+    this.game.events.emit(EVENTS.upgradeBought, upgrade);
     this.game.goToNextFloor();
   }
 

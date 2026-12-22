@@ -17,7 +17,7 @@ export class DeathScene {
     this.#killer = killer;
     this.#world = world;
 
-    world.events.emit(EVENTS.playerCaught);
+    world.events.emit(EVENTS.playerCaught, killer);
     world.effects.shake(10);
     world.effects.addBlood(player.centerX, player.centerY, 36, 4.2);
     this.hat = new FlyingHat(player.x + 3, player.y, world.grid);

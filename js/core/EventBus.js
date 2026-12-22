@@ -12,7 +12,7 @@ export const EVENTS = {
   fuseLit: 'fuseLit',
   freezeUsed: 'freezeUsed',
   actionDenied: 'actionDenied', // нет динамита или заморозки
-  playerCaught: 'playerCaught',
+  playerCaught: 'playerCaught', // передаёт врага, который поймал (при взрыве null)
   playerBitten: 'playerBitten',
 
   // Поле
@@ -24,9 +24,10 @@ export const EVENTS = {
   exitOpened: 'exitOpened',
 
   // Ход игры
+  gameStarted: 'gameStarted',
   floorFinished: 'floorFinished',
   livesEnded: 'livesEnded',
-  upgradeBought: 'upgradeBought',
+  upgradeBought: 'upgradeBought', // передаёт купленное улучшение
   shopRerolled: 'shopRerolled',
 };
 
@@ -40,8 +41,9 @@ export class EventBus {
   }
 
   // Сообщить всем подписчикам, что событие случилось.
-  emit(event) {
+  // data: подробности, если они нужны, например кто поймал гнома.
+  emit(event, data) {
     const listeners = this.#listeners[event] || [];
-    for (const listener of listeners) listener();
+    for (const listener of listeners) listener(data);
   }
 }
