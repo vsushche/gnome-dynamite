@@ -1,4 +1,5 @@
 // Все настройки игры. Хотите сделать игру легче или труднее, меняйте числа здесь.
+// Улучшения и их цены лежат отдельно, в upgrades/upgrades.js.
 //
 // Время измеряется в кадрах: 60 кадров = 1 секунда.
 // Скорость измеряется в пикселях за кадр.
@@ -24,6 +25,12 @@ export const CONFIG = {
   freezeTime: 240, // сколько враг остаётся во льду
   freezeRadius: 7, // радиус в клетках
 
+  // Больше стольких зарядов заморозки накопить нельзя
+  maxFreezes: 9,
+
+  // С какой скоростью предметы летят к магниту
+  magnetSpeed: 2.6,
+
   // Сколько длится сцена гибели гнома
   deathTime: 140,
 
@@ -40,65 +47,4 @@ export const LEVEL_RULES = {
   coins: (floor) => Math.min(30, 16 + floor),
   crystals: (floor) => Math.min(6, 2 + Math.floor(floor / 2)),
   dynamite: (floor) => Math.min(4, 2 + Math.floor(floor / 4)),
-};
-
-// Улучшения в магазине.
-// icon: имя картинки из sprites.js, maxLevel: сколько раз можно купить, cost: цена первого уровня.
-export const UPGRADES = {
-  moreDynamite: {
-    name: 'Больше динамита',
-    text: '+2 сразу и ещё +1 на каждом этаже',
-    icon: 'dynamite',
-    maxLevel: 3,
-    cost: 18,
-  },
-  blastHelmet: {
-    name: 'Каска сапёра',
-    text: 'Свои взрывы больше не ранят',
-    icon: 'helmet',
-    maxLevel: 1,
-    cost: 34,
-  },
-  magnet: {
-    name: 'Магнит',
-    text: 'Монеты и кристаллы летят к гному',
-    icon: 'magnet',
-    maxLevel: 3,
-    cost: 20,
-  },
-  longFreeze: {
-    name: 'Вечная мерзлота',
-    text: 'Заморозка длится на 2 секунды дольше',
-    icon: 'snowflake',
-    maxLevel: 3,
-    cost: 16,
-  },
-  wideBlast: {
-    name: 'Тройной заряд',
-    text: 'Взрыв пробивает яму шире',
-    icon: 'blast',
-    maxLevel: 2,
-    cost: 22,
-  },
-  fastBoots: {
-    name: 'Быстрые сапоги',
-    text: 'Гном бегает на 10% быстрее',
-    icon: 'boot',
-    maxLevel: 3,
-    cost: 22,
-  },
-  goldVein: {
-    name: 'Золотая жила',
-    text: 'На 50% больше золота с монет',
-    icon: 'goldOre',
-    maxLevel: 2,
-    cost: 24,
-  },
-  extraLife: {
-    name: 'Запасная каска',
-    text: 'Плюс одна жизнь',
-    icon: 'helmet',
-    maxLevel: 99,
-    cost: 26,
-  },
 };
