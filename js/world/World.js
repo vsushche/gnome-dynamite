@@ -1,10 +1,11 @@
 // Один этаж и всё, что на нём происходит.
 
-import { COLS, LADDER, ROWS, TOP_FLOOR_ROW } from '../core/constants.js';
+import { COLS, ROWS } from '../core/constants.js';
 import { POINTS } from '../config.js';
 import { EVENTS } from '../core/EventBus.js';
 import { EffectSystem } from '../effects/EffectSystem.js';
 import { EnemySpawner } from '../entities/EnemySpawner.js';
+import { ExitDoor } from '../entities/ExitDoor.js';
 import { Player } from '../entities/Player.js';
 import { PathFinder } from './PathFinder.js';
 
@@ -18,8 +19,7 @@ export class World {
     this.grid = layout.grid.copy(); // клетки сейчас, с ямами
     this.standingCells = layout.cells;
     this.start = layout.start; // клетка, где появляется гном
-    this.exitCol = layout.exitCol;
-    this.isExitOpen = false;
+    this.door = new ExitDoor(layout.exitCol); // выход на следующий этаж
     this.isOver = false; // этаж пройден или жизни кончились
     // Враги не знают о ямах, поэтому путь ищут по полю без них
     this.pathFinder = new PathFinder(this.originalGrid);
@@ -38,6 +38,14 @@ export class World {
 
   // Один шаг игры.
   update() {
+    this.door.update(this.player);
+    if (this.door.isEntering) {
+      // Гном заходит в дверь, и всё вокруг замирает
+      this.effects.update();
+      if (this.door.isEntered) this.#finishFloor();
+      return;
+    }
+
     this.player.update();
     if (this.isOver) return;
 
@@ -115,18 +123,16 @@ export class World {
     item.giveTo(this.run);
     this.events.emit(item.event);
     this.effects.addDust(item.centerX, item.centerY, 5, item.dustColor);
-    if (!this.isExitOpen && this.countItemsLeft() === 0) this.#openExit();
+    if (!this.door.isOpen && this.countItemsLeft() === 0) this.#openDoor();
     this.events.emit(EVENTS.statsChanged);
   }
 
-  // Всё собрано: наверху появляется лестница.
-  #openExit() {
-    this.isExitOpen = true;
-    this.grid.exitCol = this.exitCol;
-    for (let row = 0; row < TOP_FLOOR_ROW; row++) this.grid.set(this.exitCol, row, LADDER);
-    // Если под выходом яма, сразу её закрываем
+  // Всё собрано: замок падает, дверь открывается.
+  #openDoor() {
+    this.door.open();
+    // Если под дверью яма, сразу её закрываем
     for (const hole of this.holes) {
-      if (hole.row === TOP_FLOOR_ROW && hole.col === this.exitCol) hole.closeSoon();
+      if (this.door.standsOn(hole.col, hole.row)) hole.closeSoon();
     }
     this.events.emit(EVENTS.exitOpened);
   }
@@ -141,8 +147,8 @@ export class World {
     this.events.emit(EVENTS.statsChanged);
   }
 
-  // Гном ушёл по лестнице наверх.
-  finishFloor() {
+  // Гном вошёл в дверь.
+  #finishFloor() {
     this.isOver = true;
     this.run.score += POINTS.floor(this.run.floor);
     this.events.emit(EVENTS.statsChanged);

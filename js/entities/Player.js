@@ -97,7 +97,6 @@ export class Player extends Entity {
 
     const hasClimbed = this.#climb();
     if (!hasClimbed) this.#walk();
-    else if (this.y < 3 && this.#world.isExitOpen) this.#world.finishFloor();
   }
 
   // ---------- Движение ----------
@@ -222,7 +221,7 @@ export class Player extends Entity {
 
   // Кладёт шашку под ноги.
   throwDynamite() {
-    if (this.isDead) return;
+    if (this.isDead || this.#world.door.isEntering) return;
     const { run, bombs, grid, events } = this.#world;
     const { col, row } = this;
 
@@ -241,7 +240,7 @@ export class Player extends Entity {
 
   // Замораживает всех врагов вокруг.
   useFreeze() {
-    if (this.isDead) return;
+    if (this.isDead || this.#world.door.isEntering) return;
     const { run, enemies, effects, events } = this.#world;
     if (run.freezes < 1) {
       events.emit(EVENTS.actionDenied);

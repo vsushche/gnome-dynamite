@@ -51,10 +51,7 @@ export class WallLayer {
     }
     if (world.dimBricks[Grid.index(col, row)]) this.#drawDimBrick(col, row);
     if (tile === ROPE) this.#drawRope(col * TILE, row * TILE);
-    if (tile === LADDER) {
-      const isExit = world.isExitOpen && col === world.exitCol && row < 3;
-      this.#drawLadder(col * TILE, row * TILE, isExit);
-    }
+    if (tile === LADDER) this.#drawLadder(col * TILE, row * TILE);
   }
 
   // Клетка стены это два ряда кирпичей по 8 пикселей. Через ряд кирпичи сдвинуты,
@@ -104,12 +101,11 @@ export class WallLayer {
     }
   }
 
-  // isGolden: лестница выхода, она золотая.
-  #drawLadder(x, y, isGolden) {
-    const side = isGolden ? '#fff0a0' : '#e0952c';
-    const sideShadow = isGolden ? '#e0a020' : '#8a4e10';
-    const step = isGolden ? '#ffe26a' : '#f2b04a';
-    const stepShadow = isGolden ? '#b87812' : '#8a4e10';
+  #drawLadder(x, y) {
+    const side = '#e0952c';
+    const sideShadow = '#8a4e10';
+    const step = '#f2b04a';
+    const stepShadow = '#8a4e10';
 
     this.#fill(side, x + 2, y, 2, TILE);
     this.#fill(side, x + 12, y, 2, TILE);

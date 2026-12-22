@@ -5,8 +5,6 @@ import { BRICK, COLS, EMPTY, LADDER, ROPE, ROWS, STONE } from '../core/constants
 export class Grid {
   #tiles; // поле хранится одним длинным списком, ряд за рядом
 
-  // Столбец, где в потолке открыт выход. null значит «закрыт».
-  exitCol = null;
   // Растёт при каждом изменении. По нему видно, что стены пора перерисовать.
   version = 0;
 
@@ -38,8 +36,7 @@ export class Grid {
 
   // Нельзя ли пройти сквозь клетку.
   isSolid(col, row) {
-    if (col < 0 || col >= COLS || row >= ROWS) return true;
-    if (row < 0) return col !== this.exitCol; // выше поля можно попасть только через выход
+    if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return true;
     const tile = this.get(col, row);
     return tile === BRICK || tile === STONE;
   }

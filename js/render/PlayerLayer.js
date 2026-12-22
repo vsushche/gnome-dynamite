@@ -110,10 +110,29 @@ export class PlayerLayer {
   draw(pen, world, state) {
     const { player } = world;
     if (!state.showsPlayer || player.isDead) return;
+    if (world.door.isEntering) {
+      this.#drawEntering(pen, world.door);
+      return;
+    }
     if (player.invulnerable > 0 && pen.blink(8, 3)) return; // мигает, пока неуязвим
 
     if (player.isClimbing) this.#drawClimbing(pen, player);
     else this.#drawRunning(pen, player);
+  }
+
+  // Уходит в дверь спиной к нам: становится меньше и тает в свете.
+  #drawEntering(pen, { x, y, enterProgress }) {
+    const size = TILE * (1 - 0.4 * enterProgress);
+    const isOtherFoot = pen.blink(12, 6);
+    pen.withOpacity(1 - enterProgress, () => {
+      pen.context.drawImage(
+        sprites.get('gnomeClimb', isOtherFoot),
+        x + (TILE - size) / 2,
+        y + TILE - size,
+        size,
+        size,
+      );
+    });
   }
 
   #drawClimbing(pen, player) {

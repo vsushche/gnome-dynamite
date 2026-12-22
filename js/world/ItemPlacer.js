@@ -1,5 +1,6 @@
 // Раскладывает по этажу монеты, кристаллы и динамит.
 
+import { TOP_FLOOR_ROW } from '../core/constants.js';
 import { LEVEL_RULES } from '../config.js';
 import { pickRandom, randInt } from '../core/helpers.js';
 import { BigCoin, Crystal, DynamitePack, SmallCoin } from '../entities/items.js';
@@ -14,6 +15,7 @@ export class ItemPlacer {
   constructor(world) {
     this.#world = world;
     this.#markTaken(world.start); // под ногами у гнома ничего не кладём
+    this.#markTaken({ col: world.door.col, row: TOP_FLOOR_ROW - 1 }); // и дверь не загораживаем
   }
 
   placeAll() {

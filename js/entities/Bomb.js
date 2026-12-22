@@ -1,6 +1,6 @@
 // Горящая шашка динамита.
 
-import { BRICK, COLS, EMPTY, ROWS, TILE, TOP_FLOOR_ROW } from '../core/constants.js';
+import { BRICK, COLS, EMPTY, ROWS, TILE } from '../core/constants.js';
 import { EVENTS } from '../core/EventBus.js';
 import { CONFIG, POINTS } from '../config.js';
 import { Entity } from './Entity.js';
@@ -48,8 +48,8 @@ export class Bomb extends Entity {
   #breakBrick(world, col, row) {
     const isInside = col >= 1 && col <= COLS - 2 && row >= 1 && row <= ROWS - 2;
     if (!isInside || world.grid.get(col, row) !== BRICK) return;
-    // Пол под открытым выходом не ломаем, иначе к нему не подойти
-    if (world.isExitOpen && row === TOP_FLOOR_ROW && col === world.exitCol) return;
+    // Пол под открытой дверью не ломаем, иначе к нему не подойти
+    if (world.door.isOpen && world.door.standsOn(col, row)) return;
 
     world.grid.set(col, row, EMPTY);
     world.holes.push(new Hole(col, row));
