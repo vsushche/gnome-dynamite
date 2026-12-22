@@ -6,8 +6,8 @@ import { glows, sprites } from './SpriteSheet.js';
 export class ItemLayer {
   // Какой метод рисует какой предмет.
   #painters = {
-    coin: (pen, item) => this.#drawCoin(pen, item),
-    smallCoin: (pen, item) => pen.drawSprite('smallCoin', item.x + 6, item.y + 7),
+    coin: (pen, item) => this.#drawCoin(pen, item, 'coin', 8),
+    smallCoin: (pen, item) => this.#drawCoin(pen, item, 'smallCoin', 4),
     crystal: (pen, item) => this.#drawCrystal(pen, item),
     dynamite: (pen, item) => pen.drawSprite('dynamite', item.x + 3, item.y + 5),
   };
@@ -17,11 +17,13 @@ export class ItemLayer {
     for (const bomb of world.bombs) this.#drawBomb(pen, bomb);
   }
 
-  // Монета «крутится»: становится то шире, то уже.
-  #drawCoin(pen, { x, y, animationShift }) {
+  // Монета «крутится»: становится то шире, то уже. size: её размер в пикселях.
+  #drawCoin(pen, { x, y, animationShift }, name, size) {
     const turn = Math.abs(Math.cos((pen.tick + animationShift * 3) / 22));
-    const width = Math.max(2, Math.round(8 * turn));
-    pen.context.drawImage(sprites.get('coin'), x + 8 - width / 2, y + 5, width, 8);
+    const width = Math.max(size / 4, Math.round(size * turn));
+    const left = x + 8 - width / 2;
+    const top = y + 9 - size / 2;
+    pen.context.drawImage(sprites.get(name), left, top, width, size);
   }
 
   // Кристалл светится, качается и посверкивает.
