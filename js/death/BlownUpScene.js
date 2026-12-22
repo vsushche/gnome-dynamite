@@ -18,9 +18,9 @@ export class BlownUpScene extends DeathScene {
   kind = 'blownUp';
   pieces = BODY_PARTS.map((part) => this.#throwPiece(part));
 
-  splash() {
-    this.world.effects.shake(20);
-    this.world.effects.addBlood(this.player.centerX, this.player.centerY, 90, 5.5);
+  // Взрыв трясёт сильнее, чем зубы
+  get shakeTime() {
+    return 20;
   }
 
   act() {

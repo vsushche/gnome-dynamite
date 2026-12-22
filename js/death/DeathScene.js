@@ -18,14 +18,17 @@ export class DeathScene {
     this.player = player;
     this.world = world;
     world.events.emit(EVENTS.playerCaught, killer);
-    this.splash();
+    world.effects.shake(this.shakeTime);
+    world.effects.addBlood(player.centerX, player.centerY, 36, 4.2);
     this.hat = this.#throwHat();
   }
 
   // ---------- Это описывает каждая сцена ----------
 
-  // Первый миг: брызги и тряска.
-  splash() {}
+  // Сколько кадров трясётся экран в первый миг.
+  get shakeTime() {
+    return 10;
+  }
 
   // Что происходит каждый кадр.
   act() {}

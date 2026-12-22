@@ -15,11 +15,6 @@ export class EatenScene extends DeathScene {
     this.#killer = killer;
   }
 
-  splash() {
-    this.world.effects.shake(10);
-    this.world.effects.addBlood(this.player.centerX, this.player.centerY, 36, 4.2);
-  }
-
   // Какая часть гнома ещё не съедена: от 1 до 0.
   get partLeft() {
     return Math.max(0, (this.timeLeft - 30) / (CONFIG.deathTime - 30));

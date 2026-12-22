@@ -12,7 +12,7 @@ export class DeadPlayerLayer {
       this.#drawRemains(pen, player);
     },
     blownUp: (pen, player) => {
-      for (const piece of player.death.pieces) this.#drawPiece(pen, piece, player.death.timePassed);
+      for (const piece of player.death.pieces) this.#drawBodyPart(pen, piece);
     },
   };
 
@@ -20,30 +20,28 @@ export class DeadPlayerLayer {
     const { player } = world;
     if (!state.showsPlayer || !player.isDead) return;
     this.#painters[player.death.kind](pen, player);
-    const { hat } = player.death;
-    pen.drawSprite('helmet', hat.x, hat.y);
+    this.#drawHat(pen, player.death.hat);
   }
 
-  // Кусок гнома. В полёте кувыркается: каждые несколько кадров поворачивается на четверть круга.
-  #drawPiece({ context }, piece, time) {
-    const { left, top, width, height, push } = piece.part;
-    const turns = piece.isFlying ? Math.floor(time / 5) * Math.sign(push) : 0;
+  #drawBodyPart(pen, piece) {
+    const { left, top, width, height } = piece.part;
+    this.#drawSpinning(pen, piece, (x, y) => {
+      pen.context.drawImage(sprites.get('gnome'), left, top, width, height, x, y, width, height);
+      pen.fillRect('#c4101f', x, y, width, 1); // кровавый край
+    });
+  }
+
+  #drawHat(pen, hat) {
+    this.#drawSpinning(pen, hat, (x, y) => pen.drawImage(sprites.get('helmet'), x, y));
+  }
+
+  // Поворачивает рисунок вокруг его середины. draw получает, где у рисунка левый верхний угол.
+  #drawSpinning({ context }, piece, draw) {
+    const { x, y, width, height, quarterTurns } = piece;
     context.save();
-    context.translate(Math.round(piece.x + width / 2), Math.round(piece.y + height / 2));
-    context.rotate((turns * Math.PI) / 2);
-    context.drawImage(
-      sprites.get('gnome'),
-      left,
-      top,
-      width,
-      height,
-      -width / 2,
-      -height / 2,
-      width,
-      height,
-    );
-    context.fillStyle = '#c4101f'; // кровавый край
-    context.fillRect(-width / 2, -height / 2, width, 1);
+    context.translate(Math.round(x) + width / 2, Math.round(y) + height / 2);
+    context.rotate((quarterTurns * Math.PI) / 2);
+    draw(-width / 2, -height / 2);
     context.restore();
   }
 
