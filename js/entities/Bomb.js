@@ -1,8 +1,8 @@
 // Горящая шашка динамита.
 
-import { BRICK, COLS, EMPTY, TILE } from '../core/constants.js';
+import { BRICK, COLS, EMPTY, ROWS, TILE, TOP_FLOOR_ROW } from '../core/constants.js';
 import { EVENTS } from '../core/EventBus.js';
-import { CONFIG } from '../config.js';
+import { CONFIG, POINTS } from '../config.js';
 import { Entity } from './Entity.js';
 import { Hole } from './Hole.js';
 
@@ -25,9 +25,9 @@ export class Bomb extends Entity {
 
   #explode(world) {
     world.events.emit(EVENTS.explosion);
-    world.effects.addExplosionFlash(this.x + 8, this.y + 8);
+    world.effects.addExplosionFlash(this.centerX, this.centerY);
     this.#breakBricks(world);
-    world.effects.addFire(this.x + 8, this.y + 8);
+    world.effects.addFire(this.centerX, this.centerY);
     this.#hurtEveryone(world);
   }
 
@@ -46,10 +46,10 @@ export class Bomb extends Entity {
 
   // Превращает кирпич в яму, которая потом зарастёт.
   #breakBrick(world, col, row) {
-    const isInside = col >= 1 && col <= COLS - 2 && row >= 1 && row <= 14;
+    const isInside = col >= 1 && col <= COLS - 2 && row >= 1 && row <= ROWS - 2;
     if (!isInside || world.grid.get(col, row) !== BRICK) return;
     // Пол под открытым выходом не ломаем, иначе к нему не подойти
-    if (world.isExitOpen && row === 3 && col === world.exitCol) return;
+    if (world.isExitOpen && row === TOP_FLOOR_ROW && col === world.exitCol) return;
 
     world.grid.set(col, row, EMPTY);
     world.holes.push(new Hole(col, row));
@@ -64,7 +64,7 @@ export class Bomb extends Entity {
 
     for (const enemy of world.enemies) {
       if (!this.isNear(enemy, reachSide, reachUpDown) || enemy.isSpawning) continue;
-      world.killEnemy(enemy, enemy.isFrozen ? 500 : 300); // за ледяного дают больше
+      world.killEnemy(enemy, enemy.isFrozen ? POINTS.frozenEnemyBlown : POINTS.enemyBlown);
     }
     const isPlayerNear = this.isNear(world.player, reachSide, reachUpDownPlayer);
     if (isPlayerNear && !abilities.isBlastProof) world.player.die();

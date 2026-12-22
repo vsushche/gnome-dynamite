@@ -19,7 +19,7 @@ export class DeathScene {
 
     world.events.emit(EVENTS.playerCaught);
     world.effects.shake(10);
-    world.effects.addBlood(player.x + 8, player.y + 8, 36, 4.2);
+    world.effects.addBlood(player.centerX, player.centerY, 36, 4.2);
     this.hat = new FlyingHat(player.x + 3, player.y, world.grid);
   }
 
@@ -67,7 +67,7 @@ export class DeathScene {
   }
 
   #bite() {
-    this.#world.effects.addBlood(this.#player.x + 8, this.#player.y + 10, 12, 3.2);
+    this.#world.effects.addBlood(this.#player.centerX, this.#player.y + 10, 12, 3.2);
     this.#world.effects.shake(3);
     this.#world.events.emit(EVENTS.playerBitten);
   }

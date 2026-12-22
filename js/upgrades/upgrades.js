@@ -3,9 +3,8 @@
 // Каждое улучшение это отдельный класс, и он сам знает, что меняет.
 // Чтобы добавить новое, напишите класс и допишите его в список UPGRADES внизу.
 
+import { CONFIG } from '../config.js';
 import { TILE } from '../core/constants.js';
-
-const MAX_LIVES = 8;
 
 class Upgrade {
   id = ''; // под этим именем улучшение хранится в сохранении, поэтому его не меняем
@@ -153,7 +152,7 @@ class ExtraLife extends Upgrade {
   }
 
   isAvailable(run) {
-    return run.lives < MAX_LIVES;
+    return run.lives < CONFIG.maxLives;
   }
 
   levelText(run) {

@@ -6,7 +6,7 @@
 import { TILE } from '../core/constants.js';
 import { EVENTS } from '../core/EventBus.js';
 import { randInt } from '../core/helpers.js';
-import { CONFIG } from '../config.js';
+import { CONFIG, POINTS } from '../config.js';
 import { Entity } from './Entity.js';
 
 class Item extends Entity {
@@ -42,7 +42,7 @@ class Coin extends Item {
 
   giveTo(run) {
     run.gold += this.value * run.abilities.goldMultiplier;
-    run.score += this.value * 50;
+    run.score += this.value * POINTS.perGold;
   }
 }
 
@@ -63,7 +63,7 @@ export class Crystal extends Item {
 
   giveTo(run) {
     run.freezes = Math.min(CONFIG.maxFreezes, run.freezes + 1);
-    run.score += 250;
+    run.score += POINTS.crystal;
   }
 }
 
@@ -74,6 +74,6 @@ export class DynamitePack extends Item {
 
   giveTo(run) {
     run.dynamite++;
-    run.score += 50;
+    run.score += POINTS.dynamite;
   }
 }

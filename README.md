@@ -28,19 +28,19 @@ python3 -m http.server
 
 ## Хочу изменить...
 
-| Что изменить                                       | Где искать                                           |
-| -------------------------------------------------- | ---------------------------------------------------- |
-| сложность, скорость, число врагов, время заморозки | `js/config.js`                                       |
-| улучшения и их цены                                | `js/upgrades/upgrades.js`                            |
-| как выглядит гном, гоблин, монета                  | `js/render/pictures.js`, картинки нарисованы буквами |
-| цвета стен                                         | `js/render/wallColors.js`                            |
-| звуки                                              | `js/audio/SoundEffects.js`                           |
-| мелодию                                            | `js/audio/Music.js`                                  |
-| как бегает гном                                    | `js/entities/Player.js`                              |
-| как думают враги                                   | `js/entities/Goblin.js` и `js/entities/Bat.js`       |
-| как строятся этажи                                 | `js/world/LevelBuilder.js`                           |
-| клавиши                                            | `js/input/Keyboard.js`                               |
-| тексты в меню                                      | `index.html`                                         |
+| Что изменить                            | Где искать                                           |
+| --------------------------------------- | ---------------------------------------------------- |
+| сложность, скорость, число врагов, очки | `js/config.js`                                       |
+| улучшения и их цены                     | `js/upgrades/upgrades.js`                            |
+| как выглядит гном, гоблин, монета       | `js/render/pictures.js`, картинки нарисованы буквами |
+| цвета стен                              | `js/render/wallColors.js`                            |
+| звуки                                   | `js/audio/SoundEffects.js`                           |
+| мелодию                                 | `js/audio/Music.js`                                  |
+| как бегает гном                         | `js/entities/Player.js`                              |
+| как думают враги                        | `js/entities/Goblin.js` и `js/entities/Bat.js`       |
+| как строятся этажи                      | `js/world/LevelBuilder.js`                           |
+| клавиши                                 | `js/input/Keyboard.js`                               |
+| тексты в меню                           | `index.html`                                         |
 
 ## С чего начать читать
 

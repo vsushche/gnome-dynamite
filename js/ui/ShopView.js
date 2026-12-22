@@ -1,5 +1,6 @@
 // Как выглядит магазин. Что в нём продаётся, решает Shop, а этот класс только показывает.
 
+import { CONFIG } from '../config.js';
 import { element } from '../core/helpers.js';
 import { sprites } from '../render/SpriteSheet.js';
 
@@ -22,6 +23,7 @@ export class ShopView {
     element('shop-title').textContent = `Этаж ${run.floor} пройден!`;
     element('shop-gold').textContent = Math.floor(run.gold);
     element('cards').innerHTML = offer.map((upgrade, i) => this.#cardHtml(upgrade, i)).join('');
+    element('button-reroll').textContent = 'Другие: ' + CONFIG.rerollPrice;
     element('button-reroll').disabled = !canReroll;
   }
 

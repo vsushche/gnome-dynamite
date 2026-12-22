@@ -2,7 +2,7 @@
 
 import { EVENTS } from '../core/EventBus.js';
 import { pickRandom } from '../core/helpers.js';
-import { LEVEL_RULES } from '../config.js';
+import { CONFIG, LEVEL_RULES } from '../config.js';
 import { Enemy } from './Enemy.js';
 import { TrappedState } from './enemyStates.js';
 
@@ -11,6 +11,7 @@ const FALL_SPEED = 2.6;
 export class Goblin extends Enemy {
   kind = 'goblin';
   debrisColors = ['#7d4bb0', '#a06fd6', '#4d2a78'];
+  catchReachUpDown = CONFIG.goblinCatchReachUpDown;
   #ignoresHole = false; // только что вылез и не падает в ту же яму
 
   get speed() {
@@ -36,7 +37,7 @@ export class Goblin extends Enemy {
   // Обычно идёт к гному кратчайшим путём, но иногда ошибается и возвращает null.
   // Чем глубже этаж, тем реже ошибки.
   #stepToPlayer() {
-    const mistakeChance = Math.max(0.08, 0.3 - 0.02 * this.world.run.floor);
+    const mistakeChance = LEVEL_RULES.goblinMistakeChance(this.world.run.floor);
     if (Math.random() <= mistakeChance) return null;
     return this.world.pathFinder.nextStep(this, this.playerCell);
   }

@@ -1,9 +1,8 @@
 // Магазин: предлагает три случайных улучшения и продаёт их.
 
 import { pickRandom, randInt } from '../core/helpers.js';
+import { CONFIG } from '../config.js';
 import { UPGRADES } from './upgrades.js';
-
-const REROLL_PRICE = 5; // цена кнопки «Другие»
 
 export class Shop {
   constructor(run) {
@@ -12,7 +11,7 @@ export class Shop {
   }
 
   get canReroll() {
-    return this.run.gold >= REROLL_PRICE;
+    return this.run.gold >= CONFIG.rerollPrice;
   }
 
   canAfford(upgrade) {
@@ -31,7 +30,7 @@ export class Shop {
   // Меняет карточки за золото. Возвращает true, если получилось.
   reroll() {
     if (!this.canReroll) return false;
-    this.run.gold -= REROLL_PRICE;
+    this.run.gold -= CONFIG.rerollPrice;
     this.offer = this.#chooseOffer();
     return true;
   }

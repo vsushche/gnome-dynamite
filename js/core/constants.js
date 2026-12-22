@@ -2,6 +2,10 @@
 export const COLS = 24;
 export const ROWS = 16;
 export const TILE = 16;
+export const HALF_TILE = TILE / 2;
+
+// Строка самого верхнего кирпичного пола. На нём стоит дверь выхода.
+export const TOP_FLOOR_ROW = 3;
 
 // Что может стоять в клетке.
 export const EMPTY = 0;

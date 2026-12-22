@@ -1,7 +1,7 @@
 // Летучая мышь: летает где угодно, кроме стен. Чаще прямо, а иногда бросается к гному.
 
 import { pickRandom, randInt } from '../core/helpers.js';
-import { LEVEL_RULES } from '../config.js';
+import { CONFIG, LEVEL_RULES } from '../config.js';
 import { Enemy } from './Enemy.js';
 
 const DIRECTIONS = [
@@ -14,7 +14,7 @@ const DIRECTIONS = [
 export class Bat extends Enemy {
   kind = 'bat';
   debrisColors = ['#b3202c', '#6e0f20'];
-  catchHeight = 9;
+  catchReachUpDown = CONFIG.batCatchReachUpDown;
   #direction = { x: randInt(2) ? 1 : -1, y: 0 };
 
   // Мышь летает, поэтому начинает на клетку выше пола.
@@ -34,7 +34,8 @@ export class Bat extends Enemy {
     const choices = this.#possibleDirections();
     if (choices.length === 0) return;
 
-    this.#direction = Math.random() < 0.36 ? this.#attack(choices) : this.#wander(choices);
+    const isAttacking = Math.random() < CONFIG.batAttackChance;
+    this.#direction = isAttacking ? this.#attack(choices) : this.#wander(choices);
     this.goTo({ col: this.col + this.#direction.x, row: this.row + this.#direction.y });
   }
 

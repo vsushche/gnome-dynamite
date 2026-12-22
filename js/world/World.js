@@ -1,6 +1,7 @@
 // Один этаж и всё, что на нём происходит.
 
-import { COLS, LADDER, ROWS } from '../core/constants.js';
+import { COLS, LADDER, ROWS, TOP_FLOOR_ROW } from '../core/constants.js';
+import { POINTS } from '../config.js';
 import { EVENTS } from '../core/EventBus.js';
 import { EffectSystem } from '../effects/EffectSystem.js';
 import { EnemySpawner } from '../entities/EnemySpawner.js';
@@ -113,7 +114,7 @@ export class World {
     item.isTaken = true;
     item.giveTo(this.run);
     this.events.emit(item.event);
-    this.effects.addDust(item.x + 8, item.y + 8, 5, item.dustColor);
+    this.effects.addDust(item.centerX, item.centerY, 5, item.dustColor);
     if (!this.isExitOpen && this.countItemsLeft() === 0) this.#openExit();
     this.events.emit(EVENTS.statsChanged);
   }
@@ -122,10 +123,10 @@ export class World {
   #openExit() {
     this.isExitOpen = true;
     this.grid.exitCol = this.exitCol;
-    for (let row = 0; row < 3; row++) this.grid.set(this.exitCol, row, LADDER);
+    for (let row = 0; row < TOP_FLOOR_ROW; row++) this.grid.set(this.exitCol, row, LADDER);
     // Если под выходом яма, сразу её закрываем
     for (const hole of this.holes) {
-      if (hole.row === 3 && hole.col === this.exitCol) hole.closeSoon();
+      if (hole.row === TOP_FLOOR_ROW && hole.col === this.exitCol) hole.closeSoon();
     }
     this.events.emit(EVENTS.exitOpened);
   }
@@ -135,7 +136,7 @@ export class World {
     this.enemies = this.enemies.filter((other) => other !== enemy);
     this.spawner.spawnLater(enemy.kind);
     this.run.score += points;
-    this.effects.addPointLabel(enemy.x + 8, enemy.y, points);
+    this.effects.addPointLabel(enemy.centerX, enemy.y, points);
     this.effects.addEnemyDebris(enemy);
     this.events.emit(EVENTS.statsChanged);
   }
@@ -143,7 +144,7 @@ export class World {
   // Гном ушёл по лестнице наверх.
   finishFloor() {
     this.isOver = true;
-    this.run.score += 500 + this.run.floor * 100;
+    this.run.score += POINTS.floor(this.run.floor);
     this.events.emit(EVENTS.statsChanged);
     this.events.emit(EVENTS.floorFinished);
   }

@@ -8,6 +8,14 @@ import { Bomb } from './Bomb.js';
 import { DeathScene } from './DeathScene.js';
 import { Entity } from './Entity.js';
 
+// Где у гнома что находится, в пикселях от левого верхнего угла картинки.
+// Это размеры рисунка, а не настройки: если их поменять, гном начнёт проваливаться.
+const FEET = 15.9; // ступни (16 было бы уже следующей клеткой)
+const LEFT_FOOT = 5;
+const RIGHT_FOOT = 10;
+const BODY_LEFT = 3; // левый край туловища
+const BODY_RIGHT = 12; // правый край туловища
+
 export class Player extends Entity {
   #world;
 
@@ -16,7 +24,7 @@ export class Player extends Entity {
   isClimbing = false;
   isFalling = false;
   animationTick = 0;
-  invulnerable = 120; // сколько кадров гнома нельзя ранить
+  invulnerable = CONFIG.invulnerableAtStart; // сколько кадров гнома нельзя ранить
   death = null; // сцена гибели, пока она идёт
 
   constructor(world) {
@@ -30,7 +38,7 @@ export class Player extends Entity {
 
   // Столбец, в котором находится середина гнома.
   get col() {
-    return Math.floor((this.x + 8) / TILE);
+    return Math.floor(this.centerX / TILE);
   }
 
   // Ближайшая строка.
@@ -40,12 +48,12 @@ export class Player extends Entity {
 
   // Строка под ногами.
   get #rowBelow() {
-    return Math.floor((this.y + 16) / TILE);
+    return Math.floor((this.y + TILE) / TILE);
   }
 
   // Строка, в которой окажутся ступни, если верх гнома будет на высоте y.
   #feetRowAt(y) {
-    return Math.floor((y + 15.9) / TILE);
+    return Math.floor((y + FEET) / TILE);
   }
 
   get #isOnLadder() {
@@ -85,8 +93,8 @@ export class Player extends Entity {
     if (this.#isOnLadder) return true;
     if (!this.#isLevelWithFloor) return false;
     // Проверяем под левой и под правой ногой
-    const leftCol = Math.floor((this.x + 5) / TILE);
-    const rightCol = Math.floor((this.x + 10) / TILE);
+    const leftCol = Math.floor((this.x + LEFT_FOOT) / TILE);
+    const rightCol = Math.floor((this.x + RIGHT_FOOT) / TILE);
     return (
       this.#world.canStandOn(leftCol, this.#rowBelow) ||
       this.#world.canStandOn(rightCol, this.#rowBelow)
@@ -111,7 +119,7 @@ export class Player extends Entity {
 
   #land() {
     this.isFalling = false;
-    this.#world.effects.addDust(this.x + 8, this.y + 15, 4, '#8892a8');
+    this.#world.effects.addDust(this.centerX, this.y + TILE - 1, 4, '#8892a8');
   }
 
   // Лезет вверх или вниз. Возвращает true, если гном сдвинулся.
@@ -189,12 +197,12 @@ export class Player extends Entity {
   #stopAtWall(nextX) {
     const { grid } = this.#world;
     const looksRight = this.facing > 0;
-    const frontCol = Math.floor((nextX + (looksRight ? 12 : 3)) / TILE);
+    const frontCol = Math.floor((nextX + (looksRight ? BODY_RIGHT : BODY_LEFT)) / TILE);
     const headRow = Math.floor(this.y / TILE);
     const hitsWall =
       grid.isSolid(frontCol, headRow) || grid.isSolid(frontCol, this.#feetRowAt(this.y));
     if (!hitsWall) return nextX;
-    return looksRight ? frontCol * TILE - 12.01 : (frontCol + 1) * TILE - 3;
+    return looksRight ? frontCol * TILE - (BODY_RIGHT + 0.01) : (frontCol + 1) * TILE - BODY_LEFT;
   }
 
   // ---------- Динамит и заморозка ----------
@@ -232,7 +240,7 @@ export class Player extends Entity {
       const isInRange = this.distanceTo(enemy) < CONFIG.freezeRadius * TILE;
       if (isInRange) enemy.freeze(run.abilities.freezeTime);
     }
-    effects.addFreezeWave(this.x + 8, this.y + 8);
+    effects.addFreezeWave(this.centerX, this.centerY);
     events.emit(EVENTS.freezeUsed);
     events.emit(EVENTS.statsChanged);
   }
@@ -253,7 +261,7 @@ export class Player extends Entity {
   revive() {
     this.x = this.#world.start.col * TILE;
     this.y = this.#world.start.row * TILE;
-    this.invulnerable = 150;
+    this.invulnerable = CONFIG.invulnerableAfterDeath;
     this.isFalling = false;
     this.isClimbing = false;
     this.death = null;

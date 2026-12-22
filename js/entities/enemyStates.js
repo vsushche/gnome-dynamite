@@ -8,7 +8,7 @@ import { CONFIG } from '../config.js';
 
 // Только что появился: мигает и пока не опасен.
 export class SpawningState {
-  #timeLeft = 90;
+  #timeLeft = CONFIG.spawnTime;
 
   update(enemy) {
     this.#timeLeft--;

@@ -6,14 +6,15 @@
 // Паттерн «Шаблонный метод» (Template Method): этот класс знает общий порядок
 // действий, а куда идти и с какой скоростью, решают Goblin и Bat.
 
-import { COLS, TILE } from '../core/constants.js';
+import { COLS, ROWS, TILE } from '../core/constants.js';
 import { clamp, randInt } from '../core/helpers.js';
+import { CONFIG } from '../config.js';
 import { Entity } from './Entity.js';
 import { FrozenState, SpawningState, TrappedState, WalkingState } from './enemyStates.js';
 
 export class Enemy extends Entity {
   state = new SpawningState();
-  catchHeight = 11; // насколько близко по высоте надо подойти, чтобы поймать гнома
+  catchReachUpDown = 0; // как близко по высоте надо подойти, чтобы поймать гнома
 
   constructor(world, { col, row }) {
     super(col * TILE, row * TILE);
@@ -74,7 +75,7 @@ export class Enemy extends Entity {
   }
 
   canCatch(player) {
-    return this.isActive && this.isNear(player, 9, this.catchHeight);
+    return this.isActive && this.isNear(player, CONFIG.catchReachSide, this.catchReachUpDown);
   }
 
   // ---------- Движение ----------
@@ -113,7 +114,7 @@ export class Enemy extends Entity {
     const { player } = this.world;
     return {
       col: clamp(player.col, 1, COLS - 2),
-      row: clamp(player.row, 1, 14),
+      row: clamp(player.row, 1, ROWS - 2),
     };
   }
 }

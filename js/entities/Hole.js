@@ -2,7 +2,7 @@
 
 import { TILE } from '../core/constants.js';
 import { EVENTS } from '../core/EventBus.js';
-import { CONFIG } from '../config.js';
+import { CONFIG, POINTS } from '../config.js';
 import { Entity } from './Entity.js';
 
 export class Hole extends Entity {
@@ -42,7 +42,7 @@ export class Hole extends Entity {
     world.grid.set(col, row, world.originalGrid.get(col, row));
     for (const enemy of world.enemies) {
       if (!this.#contains(enemy) || enemy.isSpawning) continue;
-      world.killEnemy(enemy, 500);
+      world.killEnemy(enemy, POINTS.enemyCrushed);
       world.events.emit(EVENTS.enemyCrushed);
     }
   }
