@@ -24,6 +24,10 @@ export class EatenScene extends DeathScene {
     return this.#eaters.has(enemy);
   }
 
+  isChewing(enemy) {
+    return !enemy.isFrozen && enemy.distanceTo(this.player) < 22;
+  }
+
   act() {
     this.#eaters = new Set(this.world.enemies.filter((enemy) => this.#isNearFood(enemy)));
     for (const enemy of this.#eaters) this.#moveToFood(enemy);

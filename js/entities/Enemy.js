@@ -9,11 +9,13 @@
 import { COLS, ROWS, TILE } from '../core/constants.js';
 import { clamp, randInt } from '../core/helpers.js';
 import { CONFIG } from '../config.js';
+import { EatenScene } from '../death/EatenScene.js';
 import { Entity } from './Entity.js';
 import { FrozenState, SpawningState, TrappedState, WalkingState } from './enemyStates.js';
 
 export class Enemy extends Entity {
   state = new SpawningState();
+  deathScene = EatenScene; // что будет с гномом, если этот враг его поймает
   catchReachUpDown = 0; // как близко по высоте надо подойти, чтобы поймать гнома
 
   constructor(world, { col, row }) {
@@ -101,6 +103,14 @@ export class Enemy extends Entity {
     this.col = this.nextCol;
     this.row = this.nextRow;
     this.chooseNextCell(previousCell);
+  }
+
+  // Считать, что враг стоит в этой клетке и никуда не идёт.
+  standAt({ col, row }) {
+    this.col = col;
+    this.row = row;
+    this.nextCol = col;
+    this.nextRow = row;
   }
 
   goTo({ col, row }) {

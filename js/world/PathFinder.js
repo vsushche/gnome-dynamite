@@ -39,6 +39,37 @@ export class PathFinder {
     }
   }
 
+  // Дорога по воздуху как можно выше. Возвращает список клеток, кроме начальной.
+  // maxSteps: не дальше скольких клеток, canStop: можно ли в этой клетке закончить путь.
+  routeUp(start, maxSteps, canStop) {
+    const first = { col: start.col, row: start.row, steps: 0, previous: null };
+    const visited = new Set([Grid.index(first.col, first.row)]);
+    const queue = [first];
+    let best = first;
+    for (const cell of queue) {
+      // Чем выше, тем лучше. Из одинаково высоких выигрывает дальняя, она идёт в очереди позже
+      if (canStop(cell) && cell.row <= best.row) best = cell;
+      if (cell.steps === maxSteps) continue;
+      for (const [x, y] of [
+        [0, -1],
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+      ]) {
+        const col = cell.col + x;
+        const row = cell.row + y;
+        const index = Grid.index(col, row);
+        if (row < 1 || visited.has(index) || this.#grid.isSolid(col, row)) continue;
+        visited.add(index);
+        queue.push({ col, row, steps: cell.steps + 1, previous: cell });
+      }
+    }
+
+    const route = [];
+    for (let cell = best; cell !== first; cell = cell.previous) route.unshift(cell);
+    return route;
+  }
+
   // Можно ли из начала дойти до любой клетки и вернуться обратно.
   // Если да, игрок никогда не застрянет.
   canReachAll(cells, start) {

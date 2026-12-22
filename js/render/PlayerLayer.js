@@ -11,6 +11,7 @@ export class DeadPlayerLayer {
       this.#drawBloodPool(pen, player);
       this.#drawRemains(pen, player);
     },
+    carriedAway: (pen, player) => this.#drawCarried(pen, player.death),
     blownUp: (pen, player) => {
       for (const piece of player.death.pieces) this.#drawBodyPart(pen, piece);
     },
@@ -29,6 +30,19 @@ export class DeadPlayerLayer {
       pen.context.drawImage(sprites.get('gnome'), left, top, width, height, x, y, width, height);
       pen.fillRect('#c4101f', x, y, width, 1); // кровавый край
     });
+  }
+
+  // Гном висит в лапах у мыши и дрыгает ногами. Без каски, поэтому рисуем с пятой строки.
+  #drawCarried(pen, scene) {
+    const bodyTop = 5;
+    const height = Math.round((TILE - bodyTop) * scene.partLeft);
+    if (height === 0) return;
+    const isKicking = scene.isFlying && pen.blink(8, 4);
+    const image = sprites.get(isKicking ? 'gnomeStep' : 'gnome');
+    const x = Math.round(scene.body.x);
+    const y = Math.round(scene.body.y) + bodyTop;
+    // Съеденная часть исчезает сверху, а остаток подтягивается к мыши
+    pen.context.drawImage(image, 0, TILE - height, TILE, height, x, y, TILE, height);
   }
 
   #drawHat(pen, hat) {

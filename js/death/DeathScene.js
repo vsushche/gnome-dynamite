@@ -1,7 +1,8 @@
 // Сцена гибели: общее для всех её видов.
 //
 // Паттерн «Шаблонный метод» (Template Method): этот класс считает время и роняет каску,
-// а что происходит с гномом, решают EatenScene (съели) и BlownUpScene (разорвало).
+// а что происходит с гномом, решают EatenScene (съели), CarriedAwayScene (утащила мышь)
+// и BlownUpScene (разорвало).
 
 import { EVENTS } from '../core/EventBus.js';
 import { CONFIG } from '../config.js';
@@ -33,8 +34,13 @@ export class DeathScene {
   // Что происходит каждый кадр.
   act() {}
 
-  // Занят ли враг едой.
+  // Занят ли враг гномом. Занятый не ходит и никого не ловит.
   isEating(enemy) {
+    return false;
+  }
+
+  // Жуёт ли враг прямо сейчас. Жующий трясётся.
+  isChewing(enemy) {
     return false;
   }
 

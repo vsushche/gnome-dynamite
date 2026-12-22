@@ -5,7 +5,6 @@ import { EVENTS } from '../core/EventBus.js';
 import { clamp } from '../core/helpers.js';
 import { CONFIG } from '../config.js';
 import { BlownUpScene } from '../death/BlownUpScene.js';
-import { EatenScene } from '../death/EatenScene.js';
 import { Bomb } from './Bomb.js';
 import { Entity } from './Entity.js';
 
@@ -251,7 +250,7 @@ export class Player extends Entity {
   // killer: враг, который поймал гнома (при взрыве его нет).
   die(killer = null) {
     if (this.isDead || this.invulnerable > 0) return;
-    const SceneClass = killer ? EatenScene : BlownUpScene;
+    const SceneClass = killer ? killer.deathScene : BlownUpScene;
     this.death = new SceneClass(this, killer, this.#world);
   }
 

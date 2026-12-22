@@ -2,6 +2,7 @@
 
 import { pickRandom, randInt } from '../core/helpers.js';
 import { CONFIG, LEVEL_RULES } from '../config.js';
+import { CarriedAwayScene } from '../death/CarriedAwayScene.js';
 import { Enemy } from './Enemy.js';
 
 const DIRECTIONS = [
@@ -13,6 +14,7 @@ const DIRECTIONS = [
 
 export class Bat extends Enemy {
   kind = 'bat';
+  deathScene = CarriedAwayScene;
   debrisColors = ['#b3202c', '#6e0f20'];
   catchReachUpDown = CONFIG.batCatchReachUpDown;
   #direction = { x: randInt(2) ? 1 : -1, y: 0 };

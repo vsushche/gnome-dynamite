@@ -28,9 +28,8 @@ export class EnemyLayer {
 
   // Враг трясётся, пока грызёт гнома.
   #shakeWhileEating(pen, enemy, player, paint) {
-    const isEating =
-      player.death?.kind === 'eaten' && !enemy.isFrozen && enemy.distanceTo(player) < 22;
-    if (!isEating) {
+    const isChewing = player.isDead && player.death.isChewing(enemy);
+    if (!isChewing) {
       paint();
       return;
     }
