@@ -31,6 +31,13 @@ export class FreezeCommand extends PlayCommand {
   }
 }
 
+// Чит для проверки игры: сразу на следующий этаж, без магазина.
+export class SkipFloorCommand extends PlayCommand {
+  execute(game) {
+    game.goToNextFloor();
+  }
+}
+
 export class TogglePauseCommand extends Command {
   execute(game) {
     game.state.togglePause();

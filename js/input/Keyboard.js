@@ -3,6 +3,7 @@
 import {
   BuyCardCommand,
   FreezeCommand,
+  SkipFloorCommand,
   ThrowDynamiteCommand,
   TogglePauseCommand,
   ToggleSoundCommand,
@@ -31,6 +32,7 @@ const COMMAND_KEYS = {
   KeyP: new TogglePauseCommand(),
   Escape: new TogglePauseCommand(),
   KeyM: new ToggleSoundCommand(),
+  KeyL: new SkipFloorCommand(), // чит
   Digit1: new BuyCardCommand(0),
   Digit2: new BuyCardCommand(1),
   Digit3: new BuyCardCommand(2),
