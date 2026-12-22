@@ -7,11 +7,11 @@ import { PathFinder } from '../world/PathFinder.js';
 import { DeathScene } from './DeathScene.js';
 import { FlyingPiece } from './FlyingPiece.js';
 
-const FLY_SPEED = 4;
+const FLY_SPEED = 2;
 const MAX_ROUTE = 24; // на сколько клеток мышь может унести
 const GRIP = 7; // на столько пикселей мышь выше гнома
-const MEAL_TIME = 55; // сколько кадров доедает
-const END_PAUSE = 15; // и сколько ещё показываем пустое место
+const MEAL_TIME = 110; // сколько кадров доедает
+const END_PAUSE = 30; // и сколько ещё показываем пустое место
 
 export class CarriedAwayScene extends DeathScene {
   kind = 'carriedAway';
@@ -58,7 +58,7 @@ export class CarriedAwayScene extends DeathScene {
       this.#fall();
       return;
     }
-    this.#bat.animationTick += 2; // машет крыльями чаще обычного, ноша тяжёлая
+    this.#bat.animationTick += 1.5; // машет крыльями чаще обычного, ноша тяжёлая
     if (this.isFlying) this.#fly();
     else this.#eat();
     this.#bat.x = this.body.x;
@@ -74,7 +74,7 @@ export class CarriedAwayScene extends DeathScene {
     body.x += clamp(targetX - body.x, -FLY_SPEED, FLY_SPEED);
     body.y += clamp(targetY - body.y, -FLY_SPEED, FLY_SPEED);
 
-    if (this.timeLeft % 2 === 0) this.world.effects.addBlood(body.x + 8, body.y + 14, 1, 0.6);
+    if (this.timeLeft % 4 === 0) this.world.effects.addBlood(body.x + 8, body.y + 14, 1, 0.6);
     if (body.x === targetX && body.y === targetY) {
       this.#route.shift();
       this.#bat.standAt(cell); // чтобы потом полететь дальше отсюда
@@ -82,7 +82,7 @@ export class CarriedAwayScene extends DeathScene {
   }
 
   #eat() {
-    const isBiteTime = this.#finalTime < MEAL_TIME && this.#finalTime % 12 === 0;
+    const isBiteTime = this.#finalTime < MEAL_TIME && this.#finalTime % 24 === 0;
     if (isBiteTime) {
       this.world.effects.addBlood(this.body.x + 8, this.body.y + 8, 12, 3.2);
       this.world.effects.shake(3);

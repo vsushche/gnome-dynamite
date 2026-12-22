@@ -37,7 +37,7 @@ export class DeadPlayerLayer {
     const bodyTop = 5;
     const height = Math.round((TILE - bodyTop) * scene.partLeft);
     if (height === 0) return;
-    const isKicking = scene.isFlying && pen.blink(8, 4);
+    const isKicking = scene.isFlying && pen.blink(16, 8);
     const image = sprites.get(isKicking ? 'gnomeStep' : 'gnome');
     const x = Math.round(scene.body.x);
     const y = Math.round(scene.body.y) + bodyTop;
