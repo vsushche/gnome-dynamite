@@ -80,7 +80,8 @@ export const POINTS = {
 
 // Чем глубже этаж, тем труднее. Math.min задаёт предел, выше которого число не растёт.
 export const LEVEL_RULES = {
-  goblins: (floor) => Math.min(6, 1 + Math.floor(floor / 2)),
+  // Каждое привидение занимает место одного гоблина, иначе слишком трудно
+  goblins: (floor) => Math.min(6, 1 + Math.floor(floor / 2)) - LEVEL_RULES.ghosts(floor),
   bats: (floor) => Math.min(5, Math.floor((floor + 1) / 2)),
   goblinSpeed: (floor) => Math.min(1.05, 0.5 + 0.045 * floor),
   // Как часто гоблин ошибается дорогой. Math.max не даёт ему стать совсем безошибочным

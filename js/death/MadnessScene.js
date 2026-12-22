@@ -1,4 +1,4 @@
-// Гнома коснулось привидение, и он сошёл с ума: носится, хохочет, вокруг кружат призраки.
+// Гнома коснулось привидение, и он сошёл с ума: бродит туда-сюда, хохочет, вокруг кружат призраки.
 // Потом падает, и его собственная душа улетает вверх. Крови здесь нет.
 
 import { TILE } from '../core/constants.js';
@@ -6,9 +6,9 @@ import { EVENTS } from '../core/EventBus.js';
 import { pickRandom, randInt } from '../core/helpers.js';
 import { DeathScene } from './DeathScene.js';
 
-const MADNESS_TIME = 130; // сколько кадров носится
+const MADNESS_TIME = 130; // сколько кадров бродит
 const SOUL_TIME = 70; // сколько улетает душа
-const RUN_SPEED = 2.4;
+const WALK_SPEED = 1.2;
 const FALL_SPEED = 3;
 const ORBIT = 26; // на каком расстоянии кружат призраки
 const SCREAMS = ['ХА', 'ХАХА', '?!', '!?', '???'];
@@ -26,6 +26,10 @@ export class MadnessScene extends DeathScene {
   }
 
   get bloodAmount() {
+    return 0;
+  }
+
+  get shakeTime() {
     return 0;
   }
 
@@ -55,8 +59,8 @@ export class MadnessScene extends DeathScene {
 
   act() {
     if (!this.isRaving) return;
-    this.#runAround();
-    if (this.timePassed % 22 === 0) this.#scream();
+    this.#walkAround();
+    if (this.timePassed % 40 === 20) this.#scream();
 
     const { x, y } = this.#orbitPoint(0);
     this.#ghost.x = x;
@@ -64,17 +68,17 @@ export class MadnessScene extends DeathScene {
     this.#ghost.animationTick++;
   }
 
-  // Носится туда-сюда и часто меняет направление.
-  #runAround() {
+  // Бродит туда-сюда.
+  #walkAround() {
     this.#timeToTurn--;
     if (this.#timeToTurn <= 0) {
       this.facing = -this.facing;
-      this.#timeToTurn = 6 + randInt(22);
+      this.#timeToTurn = 35 + randInt(20);
     }
     const isStanding = this.#fall();
     if (!isStanding) return;
 
-    const nextX = this.body.x + this.facing * RUN_SPEED;
+    const nextX = this.body.x + this.facing * WALK_SPEED;
     const frontCol = Math.floor((nextX + (this.facing > 0 ? 12 : 3)) / TILE);
     const row = Math.floor(this.body.y / TILE);
     if (this.world.grid.isSolid(frontCol, row)) this.#timeToTurn = 0;
@@ -98,13 +102,12 @@ export class MadnessScene extends DeathScene {
   #scream() {
     const { effects, events } = this.world;
     effects.addLabel(this.body.x + randInt(TILE), this.body.y - 2, pickRandom(SCREAMS));
-    effects.shake(4);
     events.emit(EVENTS.playerLaughed);
   }
 
   // Точка на круге около гнома. part: какая доля круга, от 0 до 1.
   #orbitPoint(part) {
-    const angle = (this.timePassed / 40 + part) * Math.PI * 2;
+    const angle = (this.timePassed / 80 + part) * Math.PI * 2;
     return {
       x: this.body.x + Math.cos(angle) * ORBIT,
       y: this.body.y - 4 + Math.sin(angle) * ORBIT * 0.6,

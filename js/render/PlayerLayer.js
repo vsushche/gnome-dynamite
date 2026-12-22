@@ -1,7 +1,6 @@
 // Гном, луч его фонаря и сцена гибели.
 
 import { TILE } from '../core/constants.js';
-import { randInt } from '../core/helpers.js';
 import { CONFIG } from '../config.js';
 import { sprites } from './SpriteSheet.js';
 
@@ -48,13 +47,12 @@ export class DeadPlayerLayer {
     pen.context.drawImage(image, 0, TILE - height, TILE, height, x, y, TILE, height);
   }
 
-  // Сначала мечется, а вокруг мерещатся призраки. Потом лежит, и душа улетает вверх.
+  // Сначала бродит, а вокруг мерещатся призраки. Потом лежит, и душа улетает вверх.
   #drawMadness(pen, scene) {
     const { body } = scene;
     if (scene.isRaving) {
-      const twitch = randInt(3) - 1;
-      const image = pen.blink(6, 3) ? 'gnomeMad' : 'gnomeMadStep';
-      pen.drawSprite(image, body.x + twitch, body.y, scene.facing < 0);
+      const image = pen.blink(16, 8) ? 'gnomeMad' : 'gnomeMadStep';
+      pen.drawSprite(image, body.x, body.y, scene.facing < 0);
       for (const { x, y } of scene.visions) {
         pen.withOpacity(0.3, () => pen.drawSprite('ghostScared', x, y));
       }
